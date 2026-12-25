@@ -7,8 +7,9 @@ Cuba mediante inteligencia artificial.
 > SismoDetect **no predice terremotos ni es un sistema de alerta temprana**.
 
 **Estado:** Fase 0 — base técnica verificada y **cerrada oficialmente** el
-2026-11-27. Primera publicación completada en GitHub (commit inicial
-`e4c00a0`). No se ha iniciado la Fase 1.
+2026-11-27. **Fase 1 — implementación del recorrido funcional completada técnicamente**
+(v1.4.0). Primera publicación completada en GitHub (commit inicial
+`e4c00a0`).
 
 ---
 
@@ -69,26 +70,32 @@ El modelo de usuario activo es `cuentas.Usuario` (`AUTH_USER_MODEL`), basado en
   creados.
 - Seis artefactos de la CNN V1 verificados por SHA-256, modelo cargable con
   entrada `(None, 3000, 3)`, umbral y estadísticas congelados.
+- Integración de la CNN V1 completada técnicamente:
+  - `ia/gestor_modelos/gestor.py`: `ModeloCNNV1` (singleton thread-safe, carga perezosa, verificación SHA-256).
+  - `ia/modelos/cnn_v1.py`: `CNNV1Adapter` (wrapper Keras, arquitectura validada contra la congelada).
+  - `ia/procesamiento/preprocesamiento.py`: preprocesamiento único (resta de media temporal, estandarización con estadísticas congeladas, salida float32).
+  - `ia/inferencia/pipeline.py`: `InferenciaPipeline.ejecutar` (orquestación, umbral congelado, tensor NPY independiente).
+  - 110 pruebas del Bloque 3 (seguridad H-01 a H-08); 174 pruebas conjuntas Bloques 1-3; Ruff limpio.
 - Dataset externo de 1555 segmentos, con partición canónica verificada.
 
 ---
 
 ## Pendiente
 
+La Fase 1 está completada técnicamente. Quedan pendientes de autorización del propietario:
+
 - Registro público de usuarios (no existe vista ni formulario).
-- Creación del superusuario temporal, del grupo `Administradores` y del
-  Administrador definitivo; verificación real de `/admin/` con usuarios,
-  sesiones y peticiones HTTP.
+- Creación del superusuario temporal, del grupo `Administradores` y del Administrador definitivo; verificación real de `/admin/` con usuarios, sesiones y peticiones HTTP (requiere autorización).
 - Comprobación real del rechazo de los `CHECK` con un `INSERT` inválido.
-- Cliente FDSN (IRIS/EarthScope) y descarga de MiniSEED.
+- Cliente FDSN (IRIS/EarthScope) y descarga de MiniSEED (`obspy` no instalado; no verificada).
 - Lector MiniSEED y validador de ventana.
-- Carga de la CNN, preprocesamiento e inferencia integrada en Django.
 - Vistas, formularios, plantillas, interfaz web e historial.
-- XAI complementaria.
 - Copias de seguridad y endurecimiento para producción.
 - Pruebas funcionales de las apps distintas de `cuentas`.
 
 **El sistema todavía no clasifica señales desde la web.**
+
+Documentos no aprobados: `documentacion/CONTRATO_ENTRADA.md` (borrador v0.2, no aprobado).
 
 ---
 
@@ -138,17 +145,35 @@ python -m pip install -r requirements\tensorflow.txt  # Django con CNN/IA
 
 ## Documentación
 
+### Documentación principal (publicable)
+
 | Documento | Uso |
 |---|---|
-| `documentacion/INFORME_IMPLEMENTACION.md` | **Estado vigente** de la Fase 0. |
-| `documentacion/FASE_01_MODELO_USUARIOS.md` | Decisiones D01–D09 y protocolo pendiente. |
-| `documentacion/REVISION_MIGRACION_CUENTAS.md` | Generación, revisión y aplicación de `cuentas.0001`. |
-| `documentacion/REVISION_ADMIN_CUENTAS.md` | Política de permisos del admin y sus límites de verificación. |
-| `documentacion/INSPECCION_CNN_V1.md` | Inspección histórica del modelo. |
+| `README.md` | Estado del proyecto, estructura, dataset externo, organización documental. |
+| `documentacion/PLAN_MAESTRO.md` | Plan maestro de SismoDetect (v1.4.0). |
+| `documentacion/PLAN_FASE_1.md` | Plan detallado de implementación de la Fase 1 (v1.4.0). |
+
+### Informes técnicos internos (solo equipo local, no se publican en GitHub)
+
+Los siguientes informes se conservan en `documentacion/` únicamente en el equipo local. No se publican en GitHub:
+
+| Documento | Uso |
+|---|---|
 | `documentacion/AUDITORIA_FASE_0.md` | Auditoría histórica del estado inicial (2026-11-25). |
+| `documentacion/AUDITORIA_PREPARACION_MIGRACIONES.md` | Preparación de migraciones. |
+| `documentacion/FASE_01_MODELO_USUARIOS.md` | Decisiones D01–D09 y protocolo (Fase 0 técnica). |
+| `documentacion/INFORME_ESTRUCTURA_INICIAL.md` | Estructura inicial del proyecto (histórico). |
+| `documentacion/INFORME_IMPLEMENTACION.md` | Estado vigente de la Fase 0. |
 | `documentacion/INFORME_PREPARACION_GIT.md` | Preparación y publicación inicial en GitHub. |
+| `documentacion/INSPECCION_CNN_V1.md` | Inspección técnica del modelo CNN V1. |
+| `documentacion/INVESTIGACION_AUTODETECTOR_MIGRACIONES.md` | Diagnóstico del autodetector de migraciones. |
+| `documentacion/REVISION_ADMIN_CUENTAS.md` | Política de permisos del admin y sus límites. |
+| `documentacion/REVISION_MIGRACION_CUENTAS.md` | Generación, revisión y aplicación de `cuentas.0001`. |
+| `documentacion/INFORME_AUDITORIA_FINAL_P03.md` | Auditoría final P03 (investigación interna). |
+| `documentacion/INFORME_EVALUACION_P03.md` | Evaluación experimental P03 (investigación interna). |
+| `documentacion/INFORME_SEGUNDA_EVALUACION_P03.md` | Segunda evaluación experimental P03 (investigación interna). |
+| `documentacion/CONTRATO_ENTRADA.md` | **BORRADOR NO APROBADO (v0.2).** No publicarse como documentación oficial. |
 
 Repositorio: https://github.com/Francisalejandro/SismoDetect
 
-La Fase 0 está oficialmente cerrada. El inicio de la Fase 1 requiere decisión
-expresa del usuario.
+La Fase 0 está oficialmente cerrada. La Fase 1 está completada técnicamente; su inicio formal en producción requiere decisión expresa del usuario.
