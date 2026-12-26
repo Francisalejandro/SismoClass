@@ -213,3 +213,60 @@ class UsuarioAdmin(BaseUserAdmin):
             instance.groups.clear()
             instance.user_permissions.clear()
         super().save_related(request, form, formsets, change)
+
+
+from .models import HistorialOperacion  # noqa: E402
+
+
+@admin.register(HistorialOperacion)
+class HistorialOperacionAdmin(admin.ModelAdmin):
+    """Administracion de solo lectura del historial de operaciones (Bloque 3.6).
+
+    El historial es append-only: no se permite agregar, modificar ni eliminar
+    registros desde el panel admin, para ninguno de los roles (incluido
+    superusuario). Solo visualizacion para superusuarios y usuarios con
+    rol ADMINISTRADOR.
+    """
+
+    list_display = ("pk", "accion", "usuario", "content_type", "object_id", "fecha")
+    list_filter = ("accion", "fecha", "content_type")
+    search_fields = ("object_id", "accion")
+    date_hierarchy = "fecha"
+    ordering = ("-fecha",)
+
+    # Todos los campos de solo lectura para cualquier rol.
+    readonly_fields = (
+        "content_type",
+        "object_id",
+        "usuario",
+        "accion",
+        "detalle",
+        "fecha",
+    )
+
+    # Campos visibles en el formulario de detalle (solo lectura).
+    fields = readonly_fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        if not request.user.is_authenticated:
+            return False
+        if request.user.is_superuser:
+            return True
+        return getattr(request.user, "rol", None) == "administrador"
+
+    def get_actions(self, request):
+        acciones = super().get_actions(request)
+        acciones.pop("delete_selected", None)
+        return acciones
+
+    def get_readonly_fields(self, request, obj=None):
+        return self.readonly_fields
