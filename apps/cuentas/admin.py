@@ -52,10 +52,10 @@ class UsuarioAdmin(BaseUserAdmin):
     )
     list_filter = BaseUserAdmin.list_filter + ("rol",)
     fieldsets = BaseUserAdmin.fieldsets + (
-        ("Rol en SismoDetect", {"fields": ("rol",)}),
+        ("Rol en SismoClass", {"fields": ("rol",)}),
     )
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
-        ("Rol en SismoDetect", {"fields": ("rol",)}),
+        ("Rol en SismoClass", {"fields": ("rol",)}),
     )
 
     @staticmethod

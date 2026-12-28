@@ -1,10 +1,10 @@
-# SismoDetect
+# SismoClass
 
 Sistema web para la consulta, análisis y clasificación de señales sísmicas en
 Cuba mediante inteligencia artificial.
 
 > La explicabilidad se mantiene como funcionalidad complementaria del sistema.
-> SismoDetect **no predice terremotos ni es un sistema de alerta temprana**.
+> SismoClass **no predice terremotos ni es un sistema de alerta temprana**.
 
 **Estado:** Fase 0 — base técnica verificada y **cerrada oficialmente** el
 2026-11-27. **Fase 1 — implementación del recorrido funcional completada técnicamente**
@@ -120,7 +120,7 @@ referencias históricas, no la partición vigente. Ver
 ## Comprobaciones habituales
 
 ```powershell
-cd 'D:\Escuela\Inteligencia Artificial\SismoDetect'
+cd 'D:\Escuela\Inteligencia Artificial\SismoClass'
 .\.venv\Scripts\Activate.ps1
 
 python manage.py check
@@ -174,6 +174,6 @@ Los siguientes informes se conservan en `documentacion/` únicamente en el equip
 | `documentacion/INFORME_SEGUNDA_EVALUACION_P03.md` | Segunda evaluación experimental P03 (investigación interna). |
 | `documentacion/CONTRATO_ENTRADA.md` | **BORRADOR NO APROBADO (v0.2).** No publicarse como documentación oficial. |
 
-Repositorio: https://github.com/Francisalejandro/SismoDetect
+Repositorio: https://github.com/Francisalejandro/SismoClass
 
 La Fase 0 está oficialmente cerrada. La Fase 1 está completada técnicamente; su inicio formal en producción requiere decisión expresa del usuario.
