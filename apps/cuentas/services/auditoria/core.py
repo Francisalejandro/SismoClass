@@ -194,9 +194,16 @@ def _obtener_parametros_conexion() -> dict[str, Any]:
     connections["default"].settings_dict garantiza que la conexion
     independiente de E2 apunte a la misma base de datos que el ORM principal.
 
+    Durante pruebas bajo pytest, la base de destino DEBE ser
+    sismodetect_test. Cualquier otro nombre se rechaza antes de abrir la
+    conexion psycopg para evitar escrituras accidentales en la base de
+    desarrollo (sismodetect).
+
     Devuelve un diccionario compatible con psycopg.connect (dbname, user,
     password, host, port, connect_timeout).
     """
+    import sys
+
     db = connections["default"].settings_dict
     engine = db.get("ENGINE", "")
     if "postgresql" not in engine:
@@ -204,11 +211,23 @@ def _obtener_parametros_conexion() -> dict[str, Any]:
             f"Motor de base de datos no soportado para conexion independiente: {engine}"
         )
 
+    db_name = db["NAME"]
+
+    # Durante pruebas con pytest, exigir que el destino sea exactamente
+    # sismodetect_test. Nunca permitir escribir accidentalmente en
+    # sismodetect (desarrollo).
+    if "pytest" in sys.modules and db_name != "sismodetect_test":
+        raise ValueError(
+            f"Conexion E2 rechazada: la base de destino es '{db_name}', "
+            f"se esperaba 'sismodetect_test'. "
+            f"Esto evitaria escrituras accidentales en la base de desarrollo."
+        )
+
     opciones = db.get("OPTIONS", {}) or {}
     conect_timeout = opciones.get("connect_timeout", 5)
 
     return {
-        "dbname": db["NAME"],
+        "dbname": db_name,
         "user": db["USER"],
         "password": db.get("PASSWORD", ""),
         "host": db.get("HOST", "localhost"),

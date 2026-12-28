@@ -101,6 +101,9 @@ DATABASES = {
         "OPTIONS": {
             "connect_timeout": 5,
         },
+        "TEST": {
+            "NAME": "sismodetect_test",
+        },
     }
 }
 
