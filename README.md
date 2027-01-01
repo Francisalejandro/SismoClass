@@ -8,8 +8,10 @@ Cuba mediante inteligencia artificial.
 
 **Estado:** Fase 0 — base técnica verificada y **cerrada oficialmente** el
 2026-11-27. **Fase 1 — implementación del recorrido funcional completada técnicamente**
-(v1.4.0). Primera publicación completada en GitHub (commit inicial
-`e4c00a0`).
+(v1.4.0). **Fase 5 — Interfaz web finalizada:** desarrollo de la interfaz web
+concluido; funcionalidades integradas y verificadas (autenticación, registro,
+panel, mapa de Cuba, consultas, adquisición IRIS, análisis e historial). Primera
+publicación completada en GitHub (commit inicial `e4c00a0`).
 
 ---
 
@@ -80,22 +82,26 @@ El modelo de usuario activo es `cuentas.Usuario` (`AUTH_USER_MODEL`), basado en
 
 ---
 
-## Pendiente
+## Elementos para continuidad (otro equipo)
 
-La Fase 1 está completada técnicamente. Quedan pendientes de autorización del propietario:
+El desarrollo de Fase 5 está concluido. Los siguientes elementos quedan
+pendientes para la continuidad del trabajo por el otro equipo:
 
-- Registro público de usuarios (no existe vista ni formulario).
-- Creación del superusuario temporal, del grupo `Administradores` y del Administrador definitivo; verificación real de `/admin/` con usuarios, sesiones y peticiones HTTP (requiere autorización).
-- Comprobación real del rechazo de los `CHECK` con un `INSERT` inválido.
-- Cliente FDSN (IRIS/EarthScope) y descarga de MiniSEED (`obspy` no instalado; no verificada).
-- Lector MiniSEED y validador de ventana.
-- Vistas, formularios, plantillas, interfaz web e historial.
+- Identidad visual: Propuesta C ya seleccionada y aprobada; no se generan
+  nuevas propuestas ni se repite el proceso de diseño con `oil-ui`
+  (bloques 5.2/5.3 no se reabren).
+- Recuperación de contraseña: flujo diseñado pero **diferido** por ausencia
+  de servidor de correo real (D5.12); no se implementó en esta fase.
+- Fila `ModeloIA` CNN_V1 en base de datos (D4.6 aprobada, no ejecutada;
+  requiere autorización expresa).
+- Confirmar población de coordenadas de `Estacion` para que el mapa muestre
+  datos reales.
+- Creación del superusuario, grupo `Administradores` y Administrador
+  definitivo; verificación real de `/admin/` con usuarios y sesiones
+  (requiere autorización).
 - Copias de seguridad y endurecimiento para producción.
-- Pruebas funcionales de las apps distintas de `cuentas`.
-
-**El sistema todavía no clasifica señales desde la web.**
-
-Documentos no aprobados: `documentacion/CONTRATO_ENTRADA.md` (borrador v0.2, no aprobado).
+- Ajuste de pruebas: algunas suites de `apps.analisis` tienen fallos/errores
+  preexistentes no relacionados con Fase 5.
 
 ---
 
@@ -172,8 +178,10 @@ Los siguientes informes se conservan en `documentacion/` únicamente en el equip
 | `documentacion/INFORME_AUDITORIA_FINAL_P03.md` | Auditoría final P03 (investigación interna). |
 | `documentacion/INFORME_EVALUACION_P03.md` | Evaluación experimental P03 (investigación interna). |
 | `documentacion/INFORME_SEGUNDA_EVALUACION_P03.md` | Segunda evaluación experimental P03 (investigación interna). |
-| `documentacion/CONTRATO_ENTRADA.md` | **BORRADOR NO APROBADO (v0.2).** No publicarse como documentación oficial. |
+| `documentacion/CONTRATO_ENTRADA.md` | Contrato técnico aprobado v1.0 (2027-01-01). |
 
 Repositorio: https://github.com/Francisalejandro/SismoClass
 
-La Fase 0 está oficialmente cerrada. La Fase 1 está completada técnicamente; su inicio formal en producción requiere decisión expresa del usuario.
+La Fase 0 está oficialmente cerrada. La Fase 1 está completada técnicamente.
+La Fase 5 (interfaz web) está finalizada. El proyecto queda preparado para
+la continuidad del trabajo por el otro equipo.
