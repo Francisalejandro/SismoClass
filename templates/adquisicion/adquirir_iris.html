@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Adquisición IRIS - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / adquisición IRIS</p>
+        <h1>Adquisición de Señal Sísmica desde IRIS</h1>
+        <p class="c-sub">Configure los parámetros de consulta FDSN para adquirir una señal sísmica real desde IRIS/EarthScope y procéjela mediante los servicios existentes.</p>
+    </div>
+    <div class="c-head-actions">
+        <span class="c-chip demo">Bloque 2 · Con persistencia</span>
+    </div>
+</header>
+
+{% if form %}
+<div class="c-form">
+    {% if not form.hay_redes_disponibles %}
+    <div class="c-warning">
+        <strong>No hay redes sísmicas disponibles para adquirir.</strong><br>
+        Incorpore estaciones al catálogo o verifique que existan intentos de adquisición visibles para su usuario.
+    </div>
+    {% endif %}
+    <form method="post" class="c-form-grid" id="form-adquisicion-iris">
+        {% csrf_token %}
+        <div class="c-row2">
+            <div class="c-field">
+                {{ form.red.label_tag }}
+                {{ form.red }}
+                {{ form.red.errors }}
+            </div>
+            <div class="c-field">
+                {{ form.codigo.label_tag }}
+                {{ form.codigo }}
+                {{ form.codigo.errors }}
+            </div>
+        </div>
+        <div class="c-row2">
+            <div class="c-field">
+                {{ form.canal.label_tag }}
+                {{ form.canal }}
+                {{ form.canal.errors }}
+                <div class="c-info-canal">
+                    <strong>Canal recomendado para CNN_V1</strong><br>
+                    El modelo CNN_V1 necesita las tres componentes de la señal sísmica (HHZ, HHN y HHE) para realizar la clasificación. Selecciona HH? para solicitar las tres componentes automáticamente. Los canales individuales permiten consultar disponibilidad, pero no completar la clasificación con este modelo.
+                </div>
+            </div>
+            <div class="c-field">
+                {{ form.ubicacion.label_tag }}
+                {{ form.ubicacion }}
+                {{ form.ubicacion.errors }}
+                <div id="mensaje-ubicacion" class="ubicacion-mensaje" aria-live="polite"></div>
+            </div>
+        </div>
+        <div class="c-row2">
+            <div class="c-field">
+                {{ form.inicio_solicitado.label_tag }}
+                {{ form.inicio_solicitado }}
+                {{ form.inicio_solicitado.errors }}
+            </div>
+            <div class="c-field">
+                {{ form.fin_solicitado.label_tag }}
+                {{ form.fin_solicitado }}
+                {{ form.fin_solicitado.errors }}
+            </div>
+        </div>
+        <div class="c-field c-field-confirm">
+            <button type="button" class="c-btn c-btn-ghost c-btn-sm" id="btn-confirmar-fechas">OK</button>
+            <button type="button" class="c-btn c-btn-ghost c-btn-sm" id="btn-consultar-disponibilidad">Consultar disponibilidad</button>
+            <div id="confirmacion-fechas" class="confirmacion-fechas" aria-live="polite"></div>
+            <div id="resultado-consulta-previa" class="consulta-previa-resultado" aria-live="polite"></div>
+        </div>
+        <div class="c-field c-field-actions">
+            <button class="c-btn c-btn-primary c-btn-block" type="submit">Adquirir señal desde IRIS</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+{% if resultado is not None or error_adquisicion %}
+<div class="c-card">
+    <div class="c-card-head">
+        <h2>Resultado de la adquisición</h2>
+        {% if adquisicion_exitosa %}
+        <span class="c-tag c-tag.ok" style="background: var(--terrain-2); color: #38451f;">EXITOSA</span>
+        {% else %}
+        <span class="c-tag c-tag.fail" style="background: var(--danger-soft); color: var(--danger);">RECHAZADA</span>
+        {% endif %}
+    </div>
+
+    <div class="c-meta-list">
+        <div>
+            <dt>Red</dt>
+            <dd>{{ red }}</dd>
+        </div>
+        <div>
+            <dt>Estación</dt>
+            <dd>{{ codigo }}</dd>
+        </div>
+        <div>
+            <dt>Canal</dt>
+            <dd>{{ canal }}</dd>
+        </div>
+        <div>
+            <dt>Ubicación</dt>
+            <dd>{{ ubicacion }}</dd>
+        </div>
+        <div>
+            <dt>Inicio solicitado</dt>
+            <dd>{{ inicio_solicitado }}</dd>
+        </div>
+        <div>
+            <dt>Fin solicitado</dt>
+            <dd>{{ fin_solicitado }}</dd>
+        </div>
+    </div>
+
+    {% if adquisicion_exitosa %}
+    <div class="c-success">
+        <h3>Adquisición completada correctamente</h3>
+        <p>La señal sísmica fue adquirida desde IRIS/EarthScope y procesada por los servicios existentes.</p>
+        <ul class="c-process">
+            <li>
+                <strong>Etapa:</strong> {{ resultado.etapa }}
+                <small>Estado final del proceso de adquisición.</small>
+            </li>
+            {% if resultado.sha256_tensor %}
+            <li>
+                <strong>SHA-256 del tensor:</strong> {{ resultado.sha256_tensor }}
+                <small>Hash de integridad del contenido del tensor (sin cabecera NPY).</small>
+            </li>
+            {% endif %}
+            {% if resultado.sha256_npy %}
+            <li>
+                <strong>SHA-256 del NPY:</strong> {{ resultado.sha256_npy }}
+                <small>Hash de integridad del archivo NPY completo.</small>
+            </li>
+            {% endif %}
+            {% if resultado.tamano_bytes %}
+            <li>
+                <strong>Tamaño:</strong> {{ resultado.tamano_bytes }} bytes
+                <small>Tamaño del archivo publicado.</small>
+            </li>
+            {% endif %}
+            {% if resultado.metadatos_origen %}
+            <li>
+                <strong>Familia de canales:</strong> {{ resultado.metadatos_origen.familia }}
+                <small>Familia sísmica identificada en la señal adquirida.</small>
+            </li>
+            {% endif %}
+            {% if resultado.ventana %}
+            <li>
+                <strong>Muestras en ventana:</strong> {{ resultado.ventana.npts }}
+                <small>Número de muestras de la ventana seleccionada (3000).</small>
+            </li>
+            <li>
+                <strong>Frecuencia:</strong> {{ resultado.ventana.fs }} Hz
+                <small>Frecuencia de muestreo de la señal.</small>
+            </li>
+            {% endif %}
+        </ul>
+    </div>
+
+    {% if intento %}
+    <div class="c-card">
+        <div class="c-card-head">
+            <h2>Intento de adquisición guardado</h2>
+            <span class="c-tag {% if intento.estado == 'adquirido' %}c-tag.ok{% elif intento.estado == 'rechazado' %}c-tag.fail{% else %}c-tag.neutral{% endif %}">
+                {{ intento.get_estado_display }}
+            </span>
+        </div>
+
+        <div class="c-meta-list">
+            <div>
+                <dt>Identificador</dt>
+                <dd>{{ intento.pk }}</dd>
+            </div>
+            <div>
+                <dt>Estado</dt>
+                <dd>{{ intento.get_estado_display }}</dd>
+            </div>
+            <div>
+                <dt>Etapa</dt>
+                <dd>{{ intento.etapa|default:"—" }}</dd>
+            </div>
+            <div>
+                <dt>Usuario</dt>
+                <dd>{{ intento.usuario|default:"Sin usuario" }}</dd>
+            </div>
+            <div>
+                <dt>Creado en</dt>
+                <dd>{{ intento.creado_en|date:"d/m/Y H:i:s" }}</dd>
+            </div>
+            {% if intento.codigo_rechazo %}
+            <div>
+                <dt>Código de rechazo</dt>
+                <dd>{{ intento.codigo_rechazo }}</dd>
+            </div>
+            {% endif %}
+            {% if intento.motivo_rechazo %}
+            <div>
+                <dt>Motivo</dt>
+                <dd>{{ intento.motivo_rechazo }}</dd>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if registro_creado %}
+        <div class="c-success">
+            <h3>Registro sísmico creado</h3>
+            <p>El registro sísmico quedó guardado y está disponible para análisis desde la pantalla de Consultas de análisis.</p>
+            <ul class="c-process">
+                <li>
+                    <strong>Identificador del registro:</strong> {{ registro_seismico_id }}
+                    <small>Vinculado a este intento de adquisición.</small>
+                </li>
+                <li>
+                    <strong>Ruta del archivo:</strong> {{ intento.ruta_archivo|default:"—" }}
+                    <small>Archivo NPY publicado en almacenamiento.</small>
+                </li>
+                <li>
+                    <strong>SHA-256 del NPY:</strong> {{ intento.sha256_npy|default:"—" }}
+                    <small>Hash de integridad del archivo publicado.</small>
+                </li>
+                <li>
+                    <strong>Muestras:</strong> {{ intento.registro_seismico.npts }}
+                    <small>Número de muestras en la ventana (3000).</small>
+                </li>
+                <li>
+                    <strong>Frecuencia:</strong> {{ intento.registro_seismico.fs }} Hz
+                    <small>Frecuencia de muestreo de la señal.</small>
+                </li>
+            </ul>
+        </div>
+
+        {% if modelo_ia_id %}
+        <div class="c-card">
+            <div class="c-card-head">
+                <h2>Ejecutar clasificación CNN_V1</h2>
+            </div>
+            <p>Ejecutar el modelo de clasificación sobre la señal adquirida. El resultado se clasificará como SISMO o RUIDO.</p>
+            <form method="post" id="form-ejecutar-analisis-{{ registro_seismico_id }}" class="c-form-grid">
+                {% csrf_token %}
+                <input type="hidden" name="registro_seismico_id" value="{{ registro_seismico_id }}">
+                <input type="hidden" name="modelo_ia_id" value="{{ modelo_ia_id }}">
+                <div class="c-field c-field-actions">
+                    <button type="submit" class="c-btn c-btn-primary c-btn-block" id="btn-ejecutar-analisis-{{ registro_seismico_id }}">Ejecutar análisis en este registro</button>
+                </div>
+            </form>
+            <div id="resultado-analisis-{{ registro_seismico_id }}" style="margin-top: 14px;"></div>
+        </div>
+        {% endif %}
+        {% elif registro_error %}
+        <div class="c-warning">
+            <strong>Adquisición exitosa, pero no se pudo crear el registro sísmico.</strong><br>
+            El archivo NPY se publicó en almacenamiento, pero ocurrió un error al crear el registro en la base de datos.
+            El intento quedó marcado como adquirido. Contacte al administrador para revisar el caso.
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="c-form-actions">
+        <a href="{% url 'adquisicion:adquirir_iris' %}" class="c-btn c-btn-primary">Realizar otra adquisición</a>
+        {% if registro_creado %}
+        <a href="{% url 'analisis:crear_analisis' %}" class="c-btn c-btn-ghost">Ir a crear análisis</a>
+        {% endif %}
+    </div>
+
+    {% elif error_adquisicion %}
+    <div class="c-warning">
+        <strong>La adquisición no se pudo completar.</strong><br>
+        {{ error_adquisicion }}
+    </div>
+    {% else %}
+    <div class="c-warning">
+        <strong>La adquisición no se completó.</strong><br>
+        No se obtuvo un resultado exitoso del servicio de adquisición.
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if not form and resultado is None %}
+<div class="c-empty">
+    <p>No se pudo cargar el formulario de adquisición.</p>
+</div>
+{% endif %}
+
+<script src="{% static 'assets/selectores.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        inicializarSelectoresDependientes(
+            "id_red",
+            "id_codigo",
+            "id_canal",
+            "{% url 'adquisicion:api_estaciones_por_red' %}",
+            "{% url 'adquisicion:api_canales_por_estacion' %}"
+        );
+        inicializarUbicacionFDSN(
+            "id_red",
+            "id_codigo",
+            "id_canal",
+            "id_ubicacion",
+            "mensaje-ubicacion",
+            "{% url 'adquisicion:api_ubicaciones_por_estacion' %}"
+        );
+        inicializarConfirmacionFechas(
+            "btn-confirmar-fechas",
+            "id_inicio_solicitado",
+            "id_fin_solicitado",
+            "confirmacion-fechas"
+        );
+        inicializarConsultaPrevia(
+            "btn-consultar-disponibilidad",
+            "resultado-consulta-previa",
+            "id_red",
+            "id_codigo",
+            "id_canal",
+            "id_ubicacion",
+            "id_inicio_solicitado",
+            "id_fin_solicitado",
+            "{% url 'adquisicion:api_consulta_previa' %}"
+        );
+
+    });
+
+    // ------------------------------------------------------------------
+    // Ejecución de análisis CNN_V1 sobre el registro recién adquirido
+    // ------------------------------------------------------------------
+    {% if registro_creado and modelo_ia_id %}
+    (function () {
+        var registroId = "{{ registro_seismico_id }}";
+        var form = document.getElementById("form-ejecutar-analisis-" + registroId);
+        var btn = document.getElementById("btn-ejecutar-analisis-" + registroId);
+        var contenedor = document.getElementById("resultado-analisis-" + registroId);
+        var urlEjecutar = "{% url 'analisis:ejecutar_analisis' %}";
+        var urlDetalleAnalisisBase = "{% url 'analisis:detalle_analisis' pk=0 %}";
+
+        if (!form || !btn || !contenedor) {
+            return;
+        }
+
+        function obtenerTokenCsrf() {
+            var input = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            return input ? input.value : "";
+        }
+
+        form.addEventListener("submit", function (evento) {
+            evento.preventDefault();
+
+            btn.disabled = true;
+            btn.textContent = "Ejecutando análisis...";
+            contenedor.innerHTML = "";
+
+            // Bloqueo de doble clic: evitar envíos duplicados mientras hay una
+            // petición en vuelo.
+            if (form.dataset.ejecutando === "1") {
+                btn.disabled = false;
+                btn.textContent = "Ejecutar análisis en este registro";
+                return;
+            }
+            form.dataset.ejecutando = "1";
+
+            var datos = new FormData(form);
+
+            fetch(urlEjecutar, {
+                method: "POST",
+                body: datos,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": obtenerTokenCsrf(),
+                    "Accept": "application/json",
+                },
+            })
+                .then(function (respuesta) {
+                    // HTTP 409 significa que el análisis ya existe: no es un
+                    // error de ejecución, se devuelve el JSON para que la rama
+                    // de datos lo procese como "ya existente"
+                    // (codigo_rechazo = "ANALISIS_YA_EXISTENTE").
+                    if (respuesta.status === 409) {
+                        return respuesta.json();
+                    }
+                    if (!respuesta.ok) {
+                        return respuesta.json().then(function (errorJson) {
+                            throw errorJson;
+                        });
+                    }
+                    return respuesta.json();
+                })
+                .then(function (datos) {
+                    if (datos.exitoso) {
+                        var clase = datos.clase || "—";
+                        var claseCss = clase === "SISMO" ? "c-tag.sismo" : "c-tag.ruido";
+                        var html = '<div class="c-success">';
+                        html += '<h3>Análisis completado</h3>';
+                        html += '<p>La señal ha sido clasificada mediante CNN_V1.</p>';
+                        html += '<ul class="c-process">';
+                        html += '<li><strong>Identificador del análisis:</strong> ' + (datos.analisis_id || "—") + '</li>';
+                        html += '<li><strong>Clasificación:</strong> <span class="c-tag ' + claseCss + '">' + clase + '</span></li>';
+                        html += '<li><strong>Score:</strong> ' + (datos.score !== null && datos.score !== undefined ? datos.score.toString() : "—") + '</li>';
+                        html += '<li><strong>Umbral usado:</strong> ' + (datos.umbral_usado !== null && datos.umbral_usado !== undefined ? datos.umbral_usado.toString() : "—") + '</li>';
+                        html += '<li><strong>Estado:</strong> ' + (datos.estado || "—") + '</li>';
+                        html += '<li><strong>Modelo:</strong> {{ modelo_ia_nombre }}</li>';
+                        html += '</ul>';
+                        html += '<div class="c-form-actions">';
+                        html += '<a href="' + urlDetalleAnalisisBase.replace(/\/0\//, '/' + datos.analisis_id + '/') + '" class="c-btn c-btn-primary c-btn-sm">Ver detalle del análisis</a>';
+                        html += '</div>';
+                        html += '</div>';
+                        contenedor.innerHTML = html;
+                    } else {
+                        if (datos.codigo_rechazo === "ANALISIS_YA_EXISTENTE") {
+                            var html = '<div class="c-warning">';
+                            html += '<h3>Análisis ya existente</h3>';
+                            html += '<p>Este registro ya fue analizado previamente.</p>';
+                            html += '<ul class="c-process">';
+                            html += '<li><strong>Identificador del análisis:</strong> ' + (datos.analisis_id || "—") + '</li>';
+                            html += '<li><strong>Estado:</strong> ' + (datos.estado || "—") + '</li>';
+                            html += '<li><strong>Clasificación:</strong> ' + (datos.clase || "—") + '</li>';
+                            html += '</ul>';
+                            html += '<div class="c-form-actions">';
+                            html += '<a href="' + urlDetalleAnalisisBase.replace(/\/0\//, '/' + datos.analisis_id + '/') + '" class="c-btn c-btn-primary c-btn-sm">Ver ficha del análisis existente</a>';
+                            html += '</div>';
+                            html += '</div>';
+                            contenedor.innerHTML = html;
+                        } else {
+                            contenedor.innerHTML = '<div class="c-warning"><strong>El análisis no se pudo completar.</strong><br>' + (datos.error || "Error desconocido") + '</div>';
+                        }
+                    }
+                })
+                .catch(function (error) {
+                    var mensaje = "Ocurrió un error inesperado al ejecutar el análisis.";
+                    if (error && error.error) {
+                        mensaje = error.error;
+                    }
+                    contenedor.innerHTML = '<div class="c-warning"><strong>El análisis no se pudo completar.</strong><br>' + mensaje + '</div>';
+                })
+                .finally(function () {
+                    form.dataset.ejecutando = "0";
+                    btn.disabled = false;
+                    btn.textContent = "Ejecutar análisis en este registro";
+                });
+        });
+    })();
+    {% endif %}
+</script>
+{% endblock %}

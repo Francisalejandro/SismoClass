@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Consulta de estaciones - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / consulta de estaciones</p>
+        <h1>Consulta de estaciones</h1>
+        <p class="c-sub">Consulta el catálogo de estaciones sísmicas con filtros por red, código, nombre, estado y disponibilidad de coordenadas.</p>
+    </div>
+    <div class="c-head-actions">
+        <span class="c-chip demo">
+        {% if total_estaciones == 1 %}1 estación registrada{% else %}{{ total_estaciones }} estaciones registradas{% endif %}
+    </span>
+        <a href="{% url 'adquisicion:consulta_intentos' %}" class="c-btn c-btn-primary">Intentos de adquisición</a>
+        <a href="{% url 'analisis:consulta_analisis' %}" class="c-btn c-btn-primary">Consultas de análisis</a>
+    </div>
+</header>
+
+<div class="c-form">
+    <form method="get" class="c-form-grid">
+        {% csrf_token %}
+        <div class="c-field">
+            {{ form.red.label_tag }}
+            {{ form.red }}
+            {{ form.red.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.codigo.label_tag }}
+            {{ form.codigo }}
+            {{ form.codigo.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.nombre.label_tag }}
+            {{ form.nombre }}
+            {{ form.nombre.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.activa.label_tag }}
+            {{ form.activa }}
+            {{ form.activa.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.con_coordenadas.label_tag }}
+            {{ form.con_coordenadas }}
+            {{ form.con_coordenadas.errors }}
+        </div>
+        <div class="c-field c-field-actions">
+            <button class="c-btn c-btn-primary" type="submit">Filtrar</button>
+            <a href="{% url 'catalogo:consulta_estaciones' %}" class="c-btn c-btn-ghost">Limpiar</a>
+        </div>
+    </form>
+</div>
+
+{% if estaciones %}
+<table class="c-table">
+    <thead>
+        <tr>
+            <th>Red</th>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Latitud</th>
+            <th>Longitud</th>
+            <th>Elevación</th>
+            <th>Estado</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for estacion in estaciones %}
+        <tr>
+            <td>{{ estacion.red }}</td>
+            <td>{{ estacion.codigo }}</td>
+            <td>{{ estacion.nombre|default:"—" }}</td>
+            <td>{{ estacion.latitud|default:"—" }}</td>
+            <td>{{ estacion.longitud|default:"—" }}</td>
+            <td>{{ estacion.elevacion|default:"—" }} msnm</td>
+            <td>
+                <span class="c-tag {% if estacion.activa %}c-tag.ok{% else %}c-tag.fail{% endif %}">
+                    {{ estacion.activa|yesno:"Activa,Inactiva" }}
+                </span>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="c-pagination">
+    <span class="c-count">
+        Página {{ page_obj.number }} de {{ paginator.num_pages }} — {% if paginator.count == 1 %}1 estación{% else %}{{ paginator.count }} estaciones{% endif %}
+    </span>
+    <div class="c-pagination-links">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Primera</a>
+        <a href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+        <a href="?page={{ paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Última</a>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="c-empty">
+    <p>No se encontraron estaciones que coincidan con los filtros seleccionados.</p>
+</div>
+{% endif %}
+{% endblock %}

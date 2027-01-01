@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Usuarios - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="usuarios-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / usuarios</p>
+                <h1 id="usuarios-title">Gestión de usuarios</h1>
+                <p class="c-sub">Consulta y administración de cuentas registradas en el sistema.</p>
+            </div>
+            <div class="c-head-actions">
+                <a href="{% url 'cuentas:gestion' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al panel</a>
+                <a href="{% url 'cuentas:gestion_usuario_crear' %}" class="c-btn c-btn-primary c-btn-sm">Crear usuario</a>
+            </div>
+        </header>
+
+        <!-- Búsqueda y filtros -->
+        <div class="c-form">
+            <form method="get" class="c-form-grid" id="form-filtros-usuarios">
+                {% csrf_token %}
+                <div class="c-field">
+                    <label for="id_q">Buscar</label>
+                    <input type="text" name="q" id="id_q" value="{{ filtros.q }}" class="c-input" placeholder="Usuario, nombre, apellidos o correo">
+                </div>
+                <div class="c-field">
+                    <label for="id_rol">Rol</label>
+                    <select name="rol" id="id_rol" class="c-input">
+                        <option value="">Todos</option>
+                        {% for valor, etiqueta in roles_disponibles %}
+                        <option value="{{ valor }}" {% if filtros.rol == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="c-field">
+                    <label for="id_estado">Estado</label>
+                    <select name="estado" id="id_estado" class="c-input">
+                        <option value="">Todos</option>
+                        <option value="activo" {% if filtros.estado == "activo" %}selected{% endif %}>Activo</option>
+                        <option value="inactivo" {% if filtros.estado == "inactivo" %}selected{% endif %}>Inactivo</option>
+                    </select>
+                </div>
+                <div class="c-field c-field-actions">
+                    <button type="submit" class="c-btn c-btn-primary">Aplicar filtros</button>
+                    {% if filtros.q or filtros.rol or filtros.estado %}
+                    <a href="{% url 'cuentas:gestion_usuarios' %}" class="c-btn c-btn-ghost">Limpiar</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Listado -->
+        {% if not usuarios %}
+        <div class="c-empty">
+            <p class="c-fine">No se encontraron usuarios con los filtros aplicados.</p>
+        </div>
+        {% else %}
+        <div class="c-table-wrap">
+            <table class="c-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre de usuario</th>
+                        <th>Nombre y apellidos</th>
+                        <th>Correo electrónico</th>
+                        <th>Rol</th>
+                        <th>Estado</th>
+                        <th>Superusuario</th>
+                        <th>Fecha de registro</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usuario in usuarios %}
+                    <tr>
+                        <td>{{ usuario.pk }}</td>
+                        <td><strong>{{ usuario.username }}</strong></td>
+                        <td>
+                            {{ usuario.first_name|default:"" }} {{ usuario.last_name|default:"" }}
+                        </td>
+                        <td>{{ usuario.email|default:"—" }}</td>
+                        <td>
+                            <span class="c-tag {% if usuario.rol == 'administrador' %}sienna{% else %}neutral{% endif %}">
+                                {{ usuario.get_rol_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="c-state {% if usuario.is_active %}ok{% else %}fail{% endif %}">
+                                {% if usuario.is_active %}Activo{% else %}Inactivo{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if usuario.is_superuser %}Sí{% else %}No{% endif %}
+                        </td>
+                        <td>{{ usuario.date_joined|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            <a href="{% url 'cuentas:gestion_usuario_detalle' pk=usuario.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="c-pagination">
+            <span class="c-pagination-info">
+                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+            </span>
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if filtros.q %}&q={{ filtros.q }}{% endif %}{% if filtros.rol %}&rol={{ filtros.rol }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if filtros.q %}&q={{ filtros.q }}{% endif %}{% if filtros.rol %}&rol={{ filtros.rol }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -32,6 +32,7 @@ import socket
 import ssl
 import time
 from typing import Optional, Tuple
+from urllib.parse import urlparse
 
 # --- Constantes de configuración (decisiones P-01 aprobadas) ---
 
@@ -40,12 +41,16 @@ CONNECT_TIMEOUT_TOTAL: float = 10.0  # segundos acumulados para TCP + TLS
 READ_TIMEOUT: float = 60.0  # segundos por operación de lectura
 MAX_ATTEMPTS: int = 3  # 1 intento inicial + 2 reintentos
 RETRY_PAUSES: tuple[float, ...] = (2.0, 5.0)  # pausas entre reintentos
+MAX_REDIRECTS: int = 5  # Máximo de redirecciones HTTP seguidas
 
 # Códigos de estado HTTP 5xx: reintentables
 RETRYABLE_HTTP_STATUSES: frozenset[int] = frozenset(range(500, 600))
 
 # Tamaño de chunk para lectura en streaming
 CHUNK_SIZE: int = 64 * 1024  # 64 KB
+
+# Códigos de estado HTTP que implican redirección
+REDIRECT_HTTP_STATUSES: frozenset[int] = frozenset({301, 302, 303, 307, 308})
 
 
 # --- Excepciones del cliente ---
@@ -84,6 +89,14 @@ class FDSNNoDataError(FDSNClientError):
 class FDSNDownloadLimitExceededError(FDSNClientError):
     """La descarga supera el límite configurado durante la recepción.
     No se guarda ni publica ningún archivo parcial."""
+
+
+class FDSNRedirectError(FDSNClientError):
+    """Error en el seguimiento de redirecciones HTTP.
+
+    Se lanza cuando una redirección no puede seguirse (destino inválido,
+    exceso de redirecciones, falta de cabecera Location, etc.).
+    """
 
 
 # --- Cliente FDSN ---
@@ -206,7 +219,9 @@ class FDSNClient:
                 f"{'lectura' if for_read else ''}{'escritura' if for_write else ''})"
             )
 
-    def _establish_secure_connection(self) -> socket.socket:
+    def _establish_secure_connection(
+        self, host: str = None, port: int = None
+    ) -> socket.socket:
         """Establece TCP + TLS dentro del límite acumulado de connect_timeout.
 
         Utiliza un socket no bloqueante con ``selectors`` para controlar
@@ -215,7 +230,14 @@ class FDSNClient:
 
         Valida el certificado y el nombre del servidor mediante
         ``ssl.create_default_context()`` (verificación activa).
+
+        Parámetros:
+            host: Host destino. Si es None, usa ``self.host``.
+            port: Puerto destino. Si es None, usa ``self.port``.
         """
+        target_host = host or self.host
+        target_port = port or self.port
+
         deadline = time.monotonic() + self.connect_timeout
 
         # ---- Fase 1: DNS + TCP connect (socket no bloqueante) ----
@@ -229,7 +251,7 @@ class FDSNClient:
         # su timeout interno, pero ocurre antes del bloqueo de socket.
         try:
             infos = socket.getaddrinfo(
-                self.host, self.port, type=socket.SOCK_STREAM
+                target_host, target_port, type=socket.SOCK_STREAM
             )
         except socket.gaierror as exc:
             raise FDSNConnectionTimeoutError(
@@ -304,7 +326,7 @@ class FDSNClient:
         try:
             ssock = self._context.wrap_socket(
                 sock,
-                server_hostname=self.host,
+                server_hostname=target_host,
                 do_handshake_on_connect=False,
             )
         except ssl.SSLError as exc:
@@ -360,120 +382,180 @@ class FDSNClient:
     # ------------------------------------------------------------------
 
     def _download_attempt(self, path: str) -> Tuple[bytes, int]:
-        """Ejecuta un único intento de descarga HTTPS.
+        """Ejecuta un intento de descarga HTTPS con seguimiento de redirecciones.
 
         Devuelve (datos, status_http).
 
         Puede lanzar:
-        * FDSNNoDataError (HTTP 204)
+        * FDSNNoDataError (HTTP 204 o HTTP 200 con cuerpo vacío)
         * FDSNHTTPError (HTTP 4xx o 5xx)
+        * FDSNRedirectError (error siguiendo redirecciones HTTP 3xx)
         * FDSNReadTimeoutError (timeout de lectura)
         * FDSNDownloadLimitExceededError (límite de 50 MB superado)
         * FDSNConnectionTimeoutError, FDSNTLSError (errores de conexión)
         """
-        ssock = self._establish_secure_connection()
+        redirect_count = 0
+        current_host: str = self.host
+        current_port: int = self.port
+        current_path: str = path
 
-        # Timeout de lectura tras conexión establecida (60 s por operación)
-        ssock.settimeout(self.read_timeout)
+        while True:
+            ssock = self._establish_secure_connection(
+                current_host, current_port
+            )
+            ssock.settimeout(self.read_timeout)
 
-        conn: Optional[http.client.HTTPConnection] = None
-        try:
-            # Usar HTTPConnection sobre el socket SSL ya establecido para
-            # evitar que http.client intente conectar de nuevo.
-            conn = http.client.HTTPConnection(self.host, self.port)
-            conn.sock = ssock
-
+            conn: Optional[http.client.HTTPConnection] = None
             try:
-                conn.request("GET", path)
-                response = conn.getresponse()
-            except socket.timeout as exc:
-                raise FDSNReadTimeoutError(
-                    f"Timeout enviando petición o recibiendo cabeceras: {exc}"
-                ) from exc
-            except OSError as exc:
-                raise FDSNReadTimeoutError(
-                    f"Error de SO en petición/cabeceras: {exc}"
-                ) from exc
+                conn = http.client.HTTPConnection(
+                    current_host, current_port
+                )
+                conn.sock = ssock
 
-            status = response.status
-
-            # HTTP 204: no hay datos, no se reintenta
-            if status == 204:
                 try:
-                    response.read()
-                except Exception:
-                    pass
-                raise FDSNNoDataError("Respuesta HTTP 204: sin datos")
+                    conn.request("GET", current_path)
+                    response = conn.getresponse()
+                except socket.timeout as exc:
+                    raise FDSNReadTimeoutError(
+                        f"Timeout enviando petición o recibiendo "
+                        f"cabeceras: {exc}"
+                    ) from exc
+                except OSError as exc:
+                    raise FDSNReadTimeoutError(
+                        f"Error de SO en petición/cabeceras: {exc}"
+                    ) from exc
 
-            # HTTP 4xx: definitivo, no se reintenta
-            if 400 <= status < 500:
-                try:
-                    response.read()
-                except Exception:
-                    pass
-                raise FDSNHTTPError(status, response.reason or "")
+                status = response.status
 
-            # HTTP 5xx: temporal, se reintenta (el llamador decide)
-            if 500 <= status < 600:
-                try:
-                    response.read()
-                except Exception:
-                    pass
-                raise FDSNHTTPError(status, response.reason or "")
+                # --- Seguir redirecciones HTTP 3xx ---
+                if status in REDIRECT_HTTP_STATUSES:
+                    # Leer cuerpo para liberar la conexión antes de cerrar
+                    try:
+                        response.read()
+                    except Exception:
+                        pass
 
-            # Leer cuerpo en streaming con control de límite de descarga
-            chunks: list[bytes] = []
-            total_received = 0
-
-            try:
-                while True:
-                    chunk = response.read(CHUNK_SIZE)
-                    if not chunk:
-                        break
-                    total_received += len(chunk)
-                    if total_received > self.download_limit_bytes:
-                        raise FDSNDownloadLimitExceededError(
-                            f"Límite de descarga excedido: {total_received} bytes "
-                            f"(máximo {self.download_limit_bytes})"
+                    if redirect_count >= MAX_REDIRECTS:
+                        raise FDSNRedirectError(
+                            f"Número máximo de redirecciones "
+                            f"({MAX_REDIRECTS}) excedido"
                         )
-                    chunks.append(chunk)
-            except socket.timeout as exc:
-                raise FDSNReadTimeoutError(
-                    f"Timeout de lectura durante descarga del cuerpo: {exc}"
-                ) from exc
-            except OSError as exc:
-                raise FDSNClientError(
-                    f"Error de lectura durante descarga del cuerpo: {exc}"
-                ) from exc
 
-            data = b"".join(chunks)
-            return data, status
+                    location = response.getheader("Location")
+                    if not location:
+                        raise FDSNRedirectError(
+                            "Redirección HTTP 3xx sin cabecera Location"
+                        )
 
-        finally:
-            if conn is not None:
+                    parsed = urlparse(location)
+                    if parsed.scheme != "https":
+                        raise FDSNRedirectError(
+                            f"Redirección a esquema no seguro: "
+                            f"{parsed.scheme}"
+                        )
+                    if not parsed.hostname:
+                        raise FDSNRedirectError(
+                            "Redirección sin nombre de host válido"
+                        )
+
+                    new_host = parsed.hostname
+                    new_port = parsed.port or 443
+                    new_path = parsed.path or "/"
+                    if parsed.query:
+                        new_path += "?" + parsed.query
+
+                    current_host = new_host
+                    current_port = new_port
+                    current_path = new_path
+                    redirect_count += 1
+                    continue
+
+                # --- No es redirección: procesar respuesta final ---
+                # HTTP 204: no hay datos
+                if status == 204:
+                    try:
+                        response.read()
+                    except Exception:
+                        pass
+                    raise FDSNNoDataError("Respuesta HTTP 204: sin datos")
+
+                # HTTP 4xx: definitivo, no se reintenta
+                if 400 <= status < 500:
+                    try:
+                        response.read()
+                    except Exception:
+                        pass
+                    raise FDSNHTTPError(status, response.reason or "")
+
+                # HTTP 5xx: temporal, se reintenta
+                if 500 <= status < 600:
+                    try:
+                        response.read()
+                    except Exception:
+                        pass
+                    raise FDSNHTTPError(status, response.reason or "")
+
+                # HTTP 200 con cuerpo vacío: no es una descarga válida
+                if status == 200:
+                    body = response.read()
+                    if len(body) == 0:
+                        raise FDSNNoDataError(
+                            "Respuesta HTTP 200 con cuerpo vacío"
+                        )
+                    return body, status
+
+                # Otros códigos 2xx: leer cuerpo y retornar
+                body = response.read()
+                return body, status
+
+            finally:
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
                 try:
-                    conn.close()
+                    ssock.close()
                 except Exception:
                     pass
-            try:
-                ssock.close()
-            except Exception:
-                pass
 
     # ------------------------------------------------------------------
     # Descarga con reintentos
     # ------------------------------------------------------------------
 
-    def download_miniseed(
+    def _resolver_canales(self, channel: str) -> list[str]:
+        """Resuelve un patrón de canal a una lista de códigos de canal.
+
+        Si ``channel`` es un patrón comodín como ``HH?``, lo expande a los
+        tres componentes ZNE (ej. ``HHZ``, ``HHN``, ``HHE``). Si ya es un
+        código de canal completo, lo devuelve tal cual en una lista unitaria.
+
+        Parámetros
+        ----------
+        channel :
+            Código de canal FDSN (ej. ``HHE``) o patrón con comodín
+            (ej. ``HH?``).
+
+        Retorna
+        -------
+        list[str]
+            Lista de códigos de canal a descargar.
+        """
+        if len(channel) == 3 and channel[2] == "?":
+            familia = channel[:2]
+            return [familia + "Z", familia + "N", familia + "E"]
+        return [channel]
+
+    def _download_canal_con_reintentos(
         self,
         network: str,
         station: str,
-        channel: str,
+        canal: str,
         starttime: str,
         endtime: str,
-        location: str = "00",
+        location: str,
     ) -> bytes:
-        """Descarga MiniSEED desde FDSN con reintentos y control de límite.
+        """Descarga un único canal MiniSEED con reintentos y control de límite.
 
         Reintenta únicamente ante errores temporales:
         * Errores de conexión TCP/TLS
@@ -485,13 +567,14 @@ class FDSNClient:
         * Respuestas HTTP 4xx
         * Errores TLS definitivos (certificado inválido, etc.)
         * Límite de descarga excedido
+        * Redirecciones fallidas
 
         Devuelve los bytes del MiniSEED descargado.
         """
         path = self._build_query_path(
             network=network,
             station=station,
-            channel=channel,
+            channel=canal,
             starttime=starttime,
             endtime=endtime,
             location=location,
@@ -518,6 +601,9 @@ class FDSNClient:
             except FDSNDownloadLimitExceededError:
                 # Límite de descarga: no se reintenta
                 raise
+            except FDSNRedirectError:
+                # Redirección fallida: no se reintenta
+                raise
             except (
                 FDSNConnectionTimeoutError,
                 FDSNReadTimeoutError,
@@ -533,3 +619,49 @@ class FDSNClient:
         if last_error is not None:
             raise last_error
         raise FDSNClientError("Descarga falló sin error registrado")
+
+    def download_miniseed(
+        self,
+        network: str,
+        station: str,
+        channel: str,
+        starttime: str,
+        endtime: str,
+        location: str = "00",
+    ) -> bytes:
+        """Descarga MiniSEED desde FDSN con reintentos y control de límite.
+
+        Soporta canales individuales (ej. ``HHE``) y patrones comodín
+        (ej. ``HH?``). Cuando se usa un patrón comodín, se descargan los
+        tres componentes ZNE y sus bytes se concatenan en un único flujo
+        MiniSEED que contiene todas las trazas.
+
+        Reintenta únicamente ante errores temporales:
+        * Errores de conexión TCP/TLS
+        * Timeouts (conexión, handshake, lectura)
+        * Respuestas HTTP 5xx
+
+        No reintenta:
+        * HTTP 204 No Content
+        * Respuestas HTTP 4xx
+        * Errores TLS definitivos (certificado inválido, etc.)
+        * Límite de descarga excedido
+        * Redirecciones fallidas
+
+        Devuelve los bytes del MiniSEED descargado.
+        """
+        canales = self._resolver_canales(channel)
+
+        all_bytes = b""
+        for canal in canales:
+            data = self._download_canal_con_reintentos(
+                network=network,
+                station=station,
+                canal=canal,
+                starttime=starttime,
+                endtime=endtime,
+                location=location,
+            )
+            all_bytes += data
+
+        return all_bytes

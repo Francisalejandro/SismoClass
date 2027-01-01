@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Resultados de Análisis - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / consultas de análisis / resultados</p>
+        <h1>Resultados de Análisis</h1>
+        <p class="c-sub">Consulta los resultados de inferencia ejecutados en el sistema.</p>
+    </div>
+    <div class="c-head-actions">
+        <span class="c-chip demo">
+        {% if total_analisis == 1 %}1 resultado{% else %}{{ total_analisis }} resultados{% endif %}
+    </span>
+    </div>
+</header>
+
+<div class="c-form">
+    <form method="get" class="c-form-grid" id="form-filtros-resultados">
+        {% csrf_token %}
+        <div class="c-field">
+            {{ form.red.label_tag }}
+            {{ form.red }}
+            {{ form.red.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.codigo.label_tag }}
+            {{ form.codigo }}
+            {{ form.codigo.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.canal.label_tag }}
+            {{ form.canal }}
+            {{ form.canal.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.modelo_ia.label_tag }}
+            {{ form.modelo_ia }}
+            {{ form.modelo_ia.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.version_modelo.label_tag }}
+            {{ form.version_modelo }}
+            {{ form.version_modelo.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.estado.label_tag }}
+            {{ form.estado }}
+            {{ form.estado.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.clase.label_tag }}
+            {{ form.clase }}
+            {{ form.clase.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.fecha_desde.label_tag }}
+            {{ form.fecha_desde }}
+            {{ form.fecha_desde.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.fecha_hasta.label_tag }}
+            {{ form.fecha_hasta }}
+            {{ form.fecha_hasta.errors }}
+        </div>
+        <div class="c-field c-field-actions">
+            <button class="c-btn c-btn-primary" type="submit">Filtrar</button>
+            <a href="{% url 'analisis:resultados_analisis' %}" class="c-btn c-btn-ghost">Limpiar</a>
+        </div>
+    </form>
+</div>
+
+{% if page_obj %}
+<table class="c-table">
+    <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Registro</th>
+            <th>Red</th>
+            <th>Estación</th>
+            <th>Canal</th>
+            <th>Modelo</th>
+            <th>Versión</th>
+            <th>Clasificación</th>
+            <th>Score</th>
+            <th>Estado</th>
+            <th>Ver</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for analisis in page_obj %}
+        <tr>
+            <td>{{ analisis.fecha|date:"d/m/Y H:i" }}</td>
+            <td>{{ analisis.registro_seismico.pk }}</td>
+            <td>{{ analisis.registro_seismico.intento_adquisicion.red }}</td>
+            <td>{{ analisis.registro_seismico.intento_adquisicion.codigo }}</td>
+            <td>{{ analisis.registro_seismico.intento_adquisicion.canal }}</td>
+            <td>{{ analisis.modelo_ia.nombre }}</td>
+            <td>{{ analisis.modelo_ia.version }}</td>
+            <td>
+                <span class="c-tag {% if analisis.clase == 'SISMO' %}c-tag.sismo{% elif analisis.clase == 'RUIDO' %}c-tag.ruido{% else %}c-tag.neutral{% endif %}">
+                    {{ analisis.clase|default:"—" }}
+                </span>
+            </td>
+            <td>{{ analisis.score|default:"—" }}</td>
+            <td>
+                <span class="c-tag {% if analisis.estado == 'completado' %}c-tag.ok{% elif analisis.estado == 'fallido' %}c-tag.fail{% else %}c-tag.warn{% endif %}">
+                    {{ analisis.get_estado_display }}
+                </span>
+            </td>
+            <td>
+                <a href="{% url 'analisis:detalle_analisis' pk=analisis.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="c-pagination">
+    <span class="c-count">
+        Página {{ page_obj.number }} de {{ paginator.num_pages }} — {% if paginator.count == 1 %}1 resultado{% else %}{{ paginator.count }} resultados{% endif %}
+    </span>
+    <div class="c-pagination-links">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Primera</a>
+        <a href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+        <a href="?page={{ paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Última</a>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="c-empty">
+    <p>No se encontraron resultados de análisis que coincidan con los filtros seleccionados.</p>
+</div>
+{% endif %}
+
+<script src="{% static 'assets/selectores.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        inicializarSelectoresDependientes(
+            "id_red",
+            "id_codigo",
+            "id_canal",
+            "{% url 'analisis:api_estaciones_por_red' %}",
+            "{% url 'analisis:api_canales_por_estacion' %}"
+        );
+        inicializarValidacionFechas("id_fecha_desde", "id_fecha_hasta");
+    });
+</script>
+{% endblock %}

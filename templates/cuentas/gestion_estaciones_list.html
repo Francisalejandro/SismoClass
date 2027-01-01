@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Estaciones - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="estaciones-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / estaciones</p>
+                <h1 id="estaciones-title">Catálogo de estaciones</h1>
+                <p class="c-sub">Consulta de todas las estaciones registradas en el catálogo.</p>
+            </div>
+            <a href="{% url 'cuentas:gestion' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al panel</a>
+            <a href="{% url 'cuentas:gestion_estacion_crear' %}" class="c-btn c-btn-primary c-btn-sm">Registrar estación</a>
+        </header>
+
+        <!-- Filtros -->
+        <div class="c-form">
+            <form method="get" class="c-form-grid" id="form-filtros-estaciones">
+                {% csrf_token %}
+                <div class="c-field">
+                    <label for="id_red">Red</label>
+                    <select name="red" id="id_red" class="c-input">
+                        <option value="">Todas las redes</option>
+                        {% for red in redes_disponibles %}
+                        <option value="{{ red }}" {% if filtros.red == red %}selected{% endif %}>{{ red }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="c-field">
+                    <label for="id_codigo">Código</label>
+                    <input type="text" name="codigo" id="id_codigo" value="{{ filtros.codigo }}" class="c-input" placeholder="Código de estación">
+                </div>
+                <div class="c-field">
+                    <label for="id_nombre">Nombre</label>
+                    <input type="text" name="nombre" id="id_nombre" value="{{ filtros.nombre }}" class="c-input" placeholder="Nombre descriptivo">
+                </div>
+                <div class="c-field">
+                    <label for="id_activa">Estado</label>
+                    <select name="activa" id="id_activa" class="c-input">
+                        <option value="">Todas</option>
+                        <option value="true" {% if filtros.activa == "true" %}selected{% endif %}>Activas</option>
+                        <option value="false" {% if filtros.activa == "false" %}selected{% endif %}>Inactivas</option>
+                    </select>
+                </div>
+                <div class="c-field">
+                    <label for="id_con_coordenadas">Coordenadas</label>
+                    <select name="con_coordenadas" id="id_con_coordenadas" class="c-input">
+                        <option value="">Todas</option>
+                        <option value="true" {% if filtros.con_coordenadas == "true" %}selected{% endif %}>Con coordenadas</option>
+                        <option value="false" {% if filtros.con_coordenadas == "false" %}selected{% endif %}>Sin coordenadas</option>
+                    </select>
+                </div>
+                <div class="c-field c-field-actions">
+                    <button type="submit" class="c-btn c-btn-primary">Aplicar filtros</button>
+                    {% if filtros.red or filtros.codigo or filtros.nombre or filtros.activa or filtros.con_coordenadas %}
+                    <a href="{% url 'cuentas:gestion_estaciones' %}" class="c-btn c-btn-ghost">Limpiar</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Listado -->
+        {% if not estaciones %}
+        <div class="c-empty">
+            <p class="c-fine">No se encontraron estaciones con los filtros aplicados.</p>
+        </div>
+        {% else %}
+        <div class="c-table-wrap">
+            <table class="c-table">
+                <thead>
+                    <tr>
+                        <th>Red</th>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Latitud</th>
+                        <th>Longitud</th>
+                        <th>Elevación</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for estacion in estaciones %}
+                    <tr>
+                        <td>{{ estacion.red }}</td>
+                        <td><strong>{{ estacion.codigo }}</strong></td>
+                        <td>{{ estacion.nombre|default:"—" }}</td>
+                        <td>{{ estacion.latitud|default:"—" }}</td>
+                        <td>{{ estacion.longitud|default:"—" }}</td>
+                        <td>{{ estacion.elevacion|default:"—" }} msnm</td>
+                        <td>
+                            <span class="c-state {% if estacion.activa %}ok{% else %}fail{% endif %}">
+                                {% if estacion.activa %}Activa{% else %}Inactiva{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'cuentas:gestion_estacion_detalle' pk=estacion.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+                            {% if request.user.es_administrador %}
+                            <form action="{% url 'cuentas:gestion_estacion_activar_desactivar' pk=estacion.pk %}" method="post" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea {% if estacion.activa %}desactivar{% else %}activar{% endif %} esta estación?');">
+                                {% csrf_token %}
+                                <button type="submit" class="c-btn c-btn-ghost c-btn-sm">{% if estacion.activa %}Desactivar{% else %}Activar{% endif %}</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="c-pagination">
+            <span class="c-pagination-info">
+                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+            </span>
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if filtros.red %}&red={{ filtros.red }}{% endif %}{% if filtros.codigo %}&codigo={{ filtros.codigo }}{% endif %}{% if filtros.nombre %}&nombre={{ filtros.nombre }}{% endif %}{% if filtros.activa %}&activa={{ filtros.activa }}{% endif %}{% if filtros.con_coordenadas %}&con_coordenadas={{ filtros.con_coordenadas }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if filtros.red %}&red={{ filtros.red }}{% endif %}{% if filtros.codigo %}&codigo={{ filtros.codigo }}{% endif %}{% if filtros.nombre %}&nombre={{ filtros.nombre }}{% endif %}{% if filtros.activa %}&activa={{ filtros.activa }}{% endif %}{% if filtros.con_coordenadas %}&con_coordenadas={{ filtros.con_coordenadas }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

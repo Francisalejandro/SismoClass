@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Detalle de Intento - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / consultas de intentos / detalle</p>
+        <h1>Detalle de Intento</h1>
+        <p class="c-sub">Detalle del intento de adquisición sísmica seleccionado.</p>
+    </div>
+</header>
+
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Red</label>
+        <p>{{ intento.red }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Código</label>
+        <p>{{ intento.codigo }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Canal</label>
+        <p>{{ intento.canal }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Ubicación</label>
+        <p>{{ intento.ubicacion }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Estación</label>
+        <p>{{ intento.estacion|default:"No asociada" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Usuario</label>
+        <p>{{ intento.usuario|default:"Sin usuario asociado" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Estado</label>
+        <p>{{ intento.get_estado_display }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Etapa</label>
+        <p>{{ intento.etapa|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Creado en</label>
+        <p>{{ intento.creado_en|date:"d/m/Y H:i:s" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Actualizado en</label>
+        <p>{{ intento.actualizado_en|date:"d/m/Y H:i:s" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Inicio solicitado</label>
+        <p>{{ intento.inicio_solicitado|date:"d/m/Y H:i:s" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Fin solicitado</label>
+        <p>{{ intento.fin_solicitado|date:"d/m/Y H:i:s" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Código de rechazo</label>
+        <p>{{ intento.codigo_rechazo|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Motivo de rechazo</label>
+        <p>{{ intento.motivo_rechazo|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Archivo</label>
+        <p>{{ intento.ruta_archivo|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">SHA-256 tensor</label>
+        <p>{{ intento.sha256_tensor|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">SHA-256 NPY</label>
+        <p>{{ intento.sha256_npy|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Tamaño</label>
+        <p>{{ intento.tamano_bytes|default:"—" }} bytes</p>
+    </div>
+</div>
+
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Registro sísmico asociado</label>
+        {% if registro %}
+        <p>{{ registro.pk }} - {{ registro.creado_en|date:"d/m/Y H:i:s" }}</p>
+        {% else %}
+        <p>Sin registro sísmico asociado</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="c-form-actions">
+    <a class="c-btn c-btn-primary c-btn-sm" href="{% url 'adquisicion:consulta_intentos' %}">Volver a la lista</a>
+</div>
+{% endblock %}

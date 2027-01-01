@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar modelo de IA - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="modelo-crear-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / modelos de IA</p>
+                <h1 id="modelo-crear-title">Registrar modelo de IA</h1>
+                <p class="c-sub">Cree un nuevo registro de modelo de IA. El registro se creará inicialmente inactivo.</p>
+            </div>
+            <a href="{% url 'cuentas:gestion_modelos' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al listado</a>
+        </header>
+
+        {% if errores %}
+        <div class="c-warning">
+            <p>Corrija los siguientes errores antes de continuar:</p>
+            <ul style="margin:8px 0 0 0; padding-left:20px;">
+                {% for campo, mensaje in errores.items %}
+                <li><strong>{{ campo }}:</strong> {{ mensaje }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="c-form">
+            <form method="post" class="c-form-grid" id="form-modelo-crear">
+                {% csrf_token %}
+
+                <div class="c-field">
+                    <label for="id_nombre">Nombre del modelo <span style="color:var(--danger);">*</span></label>
+                    <input type="text" name="nombre" id="id_nombre" class="c-input"
+                           list="nombres-modelo"
+                           value="{{ datos.nombre }}"
+                           placeholder="Ej. CNN_V1"
+                           maxlength="100" required>
+                    <datalist id="nombres-modelo">
+                        {% for nombre in nombres_existentes %}
+                        <option value="{{ nombre }}">
+                        {% endfor %}
+                    </datalist>
+                    <p class="c-field-hint">Seleccione un nombre existente o escriba uno nuevo.</p>
+                    {% if errores.nombre %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.nombre }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_version">Versión <span style="color:var(--danger);">*</span></label>
+                    <input type="text" name="version" id="id_version" class="c-input"
+                           list="versiones-modelo"
+                           value="{{ datos.version }}"
+                           placeholder="Ej. CNN_V1"
+                           maxlength="50" required>
+                    <datalist id="versiones-modelo">
+                        {% for version in versiones_existentes %}
+                        <option value="{{ version }}">
+                        {% endfor %}
+                    </datalist>
+                    <p class="c-field-hint">Seleccione una versión existente o escriba una nueva.</p>
+                    {% if errores.version %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.version }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_umbral">Umbral de clasificación <span style="color:var(--danger);">*</span></label>
+                    <input type="text" name="umbral" id="id_umbral" class="c-input"
+                           value="{{ datos.umbral }}"
+                           placeholder="Ej. 0.2927532196044922"
+                           required>
+                    <p class="c-field-hint">Valor decimal entre 0 y 1. Máximo 16 decimales.</p>
+                    {% if errores.umbral %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.umbral }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_configuracion">Configuración técnica</label>
+                    <textarea name="configuracion" id="id_configuracion" class="c-input" rows="3" placeholder="{}" maxlength="10000">{{ datos.configuracion }}</textarea>
+                    <p class="c-field-hint">JSON válido (opcional).</p>
+                    {% if errores.configuracion %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.configuracion }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_pesos_hash">SHA-256 de los pesos</label>
+                    <input type="text" name="pesos_hash" id="id_pesos_hash" class="c-input"
+                           value="{{ datos.pesos_hash }}"
+                           placeholder="64 caracteres hexadecimales"
+                           maxlength="64">
+                    <p class="c-field-hint">Hash SHA-256 del archivo de pesos (opcional).</p>
+                    {% if errores.pesos_hash %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.pesos_hash }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_pesos_ruta">Ruta de los pesos</label>
+                    <input type="text" name="pesos_ruta" id="id_pesos_ruta" class="c-input"
+                           value="{{ datos.pesos_ruta }}"
+                           placeholder="Ruta al archivo de pesos"
+                           maxlength="500">
+                    <p class="c-field-hint">Ruta relativa al archivo de pesos (opcional).</p>
+                    {% if errores.pesos_ruta %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.pesos_ruta }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_input_shape">Forma de entrada</label>
+                    <input type="text" name="input_shape" id="id_input_shape" class="c-input"
+                           value="{{ datos.input_shape }}"
+                           placeholder="(3000, 3)"
+                           maxlength="50">
+                    <p class="c-field-hint">Forma esperada de la entrada del modelo (opcional).</p>
+                    {% if errores.input_shape %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.input_shape }}</p>{% endif %}
+                </div>
+
+                <div class="c-card" style="margin-top:20px;">
+                    <h2>Estado inicial</h2>
+                    <div class="c-field">
+                        <p><strong>El registro se creará inactivo.</strong></p>
+                        <p class="c-field-hint">
+                            Los modelos nuevos se registran inicialmente como inactivos.
+                            No se asume que el modelo es ejecutable hasta que sea
+                            explícitamente activado y validado contra el motor de inferencia.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="c-field c-field-actions" style="margin-top:20px;">
+                    <button type="submit" class="c-btn c-btn-primary">Registrar modelo</button>
+                    <a href="{% url 'cuentas:gestion_modelos' %}" class="c-btn c-btn-ghost">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

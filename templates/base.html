@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SismoClass{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'assets/styles.css' %}">
+</head>
+<body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    
+    <header class="c-header">
+        <div class="c-header-inner">
+            <div class="c-header-row">
+                <a class="c-brand" href="#">
+                    <span class="c-brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M2 15h5l2.4-8 4 16 3.2-12 1.9 4H26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="c-brand-copy"><strong>SismoClass</strong><small>Red sísmica de Cuba</small></span>
+                </a>
+                {% if request.user.is_authenticated %}
+                <nav class="c-tabs" aria-label="Navegación principal">
+                    <a href="{% url 'cuentas:panel' %}">Panel</a>
+                    <a href="{% url 'catalogo:mapa' %}">Mapa de Cuba</a>
+                    <a href="{% url 'catalogo:consulta_estaciones' %}">Consultas</a>
+                    <a href="{% url 'analisis:resultados_analisis' %}">Resultados</a>
+                    <a href="{% url 'adquisicion:historial_funcional' %}">Historial</a>
+                    <a href="{% url 'cuentas:perfil' %}">Mi perfil</a>
+                    {% if request.user.es_administrador %}
+                    <a href="{% url 'cuentas:historial_tecnico' %}">Auditoría</a>
+                    <a href="{% url 'cuentas:gestion' %}">Administración</a>
+                    {% endif %}
+                    <a href="{% url 'adquisicion:adquirir_iris' %}">Adquisición IRIS</a>
+                </nav>
+                <div class="c-user">
+                    <span class="c-avatar" aria-hidden="true">EM</span>
+                    <span class="c-user-copy"><strong>{{ request.user.get_username }}</strong><small>Sesión activa</small></span>
+                    <form action="{% url 'cuentas:logout' %}" method="post" style="display:inline;" id="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="c-link-button">Salir</button>
+                    </form>
+                </div>
+                <button class="c-tabs-toggle" type="button" aria-expanded="false" aria-controls="c-tabs-mobile">Menú</button>
+                {% else %}
+                <a href="{% url 'cuentas:login' %}" class="c-btn c-btn-primary c-btn-sm">Iniciar sesión</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+    
+    <main class="c-main" id="contenido">
+        {% block content %}
+        {% endblock %}
+    </main>
+    
+    <footer class="c-foot">
+        <span>© 2027 SismoClass. Todos los derechos reservados.</span>
+    </footer>
+    
+    <script src="{% static 'assets/app.js' %}"></script>
+</body>
+</html>

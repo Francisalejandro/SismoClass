@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Auditoría Técnica - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Administración / auditoría técnica</p>
+        <h1>Auditoría Técnica</h1>
+        <p class="c-sub">Consulta de solo lectura del historial de operaciones (HistorialOperacion).</p>
+    </div>
+    <div class="c-head-actions">
+        <span class="c-chip demo">
+        {% if total_registros == 1 %}1 registro{% else %}{{ total_registros }} registros{% endif %}
+        </span>
+    </div>
+</header>
+
+<div class="c-form">
+    <form method="get" class="c-form-grid" id="form-filtros-auditoria">
+        {% csrf_token %}
+        <div class="c-field">
+            <label for="id_accion">Acción</label>
+                    <select name="accion" id="id_accion" class="c-input">
+                        <option value="">Todas las acciones</option>
+                        {% for valor, etiqueta in acciones_disponibles %}
+                        <option value="{{ valor }}" {% if filtros.accion == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+        </div>
+        <div class="c-field">
+            <label for="id_usuario">Usuario</label>
+            <input type="text" name="usuario" id="id_usuario" value="{{ filtros.usuario }}" class="c-input" placeholder="Nombre de usuario">
+        </div>
+        <div class="c-field">
+            <label for="id_objeto">Identificador objeto</label>
+            <input type="text" name="object_id" id="id_objeto" value="{{ filtros.objeto }}" class="c-input" placeholder="ID del objeto auditado">
+        </div>
+        <div class="c-field">
+            <label for="id_fecha_desde">Fecha desde</label>
+            <input type="date" name="fecha_desde" id="id_fecha_desde" value="{{ filtros.fecha_desde }}" class="c-input">
+        </div>
+        <div class="c-field">
+            <label for="id_fecha_hasta">Fecha hasta</label>
+            <input type="date" name="fecha_hasta" id="id_fecha_hasta" value="{{ filtros.fecha_hasta }}" class="c-input">
+        </div>
+        <div class="c-field c-field-actions">
+            <button type="submit" class="c-btn c-btn-primary">Aplicar filtros</button>
+            {% if query_params %}
+            <a href="?{{ query_params }}" class="c-btn c-btn-ghost">Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if not registros %}
+    <div class="c-warning">
+        <strong>No hay registros de auditoría.</strong><br>
+        No existen registros de HistorialOperacion visibles con los filtros aplicados.
+    </div>
+    {% else %}
+    <div class="c-table-wrap">
+        <table class="c-table c-table-striped">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Accion</th>
+                    <th>Usuario</th>
+                    <th>Tipo objeto</th>
+                    <th>Object ID</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for registro in registros %}
+                <tr>
+                    <td>{{ registro.fecha|date:"d/m/Y H:i:s" }}</td>
+                    <td>{{ registro.get_accion_display }}</td>
+                    <td>{{ registro.usuario|default:"Sistema" }}</td>
+                    <td>{{ registro.content_type }}</td>
+                    <td>{{ registro.object_id }}</td>
+                    <td>
+                        {% if registro.detalle %}
+                            {% if registro.detalle|length <= 120 %}
+                                {{ registro.detalle }}
+                            {% else %}
+                                {{ registro.detalle|slice:":120" }}...
+                            {% endif %}
+                        {% else %}
+                            <span class="c-text-muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="c-pagination">
+        <span class="c-pagination-info">
+            Pagina {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if query_params %}&{{ query_params }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if query_params %}&{{ query_params }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

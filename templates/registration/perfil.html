@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Perfil - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Panel / mi perfil</p>
+        <h1>Perfil de usuario</h1>
+        <p class="c-sub">Consulta y gestiona tus datos personales y de cuenta.</p>
+    </div>
+</header>
+
+<div class="c-form">
+    <div class="c-card">
+        <h2>Información personal</h2>
+        <div class="c-field">
+            <label class="c-label">Nombre de usuario</label>
+            <p>{{ usuario_perfil.username }}</p>
+        </div>
+        <div class="c-field">
+            <label class="c-label">Correo electrónico</label>
+            <p>{{ usuario_perfil.email|default:"—" }}</p>
+        </div>
+        <div class="c-field">
+            <label class="c-label">Nombre</label>
+            <p>{{ usuario_perfil.first_name|default:"—" }}</p>
+        </div>
+        <div class="c-field">
+            <label class="c-label">Apellidos</label>
+            <p>{{ usuario_perfil.last_name|default:"—" }}</p>
+        </div>
+        <div class="c-field">
+            <label class="c-label">Rol</label>
+            <p>{{ rol_display }}</p>
+        </div>
+        <div class="c-field">
+            <label class="c-label">Fecha de creación de la cuenta</label>
+            <p>{{ usuario_perfil.date_joined|date:"d/m/Y H:i" }}</p>
+        </div>
+    </div>
+
+    <div class="c-card">
+        <div class="c-card-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h2>Seguridad de la cuenta</h2>
+            <button type="button" id="btn-toggle-password" class="c-btn c-btn-ghost c-btn-sm" aria-expanded="false" aria-controls="form-cambiar-password">
+                Cambiar contraseña
+            </button>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="c-warning">
+            {% for error in form.non_field_errors %}
+            <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div id="form-cambiar-password" style="display:none;" aria-labelledby="cambiar-password-title">
+            <h3 id="cambiar-password-title" style="margin-bottom:10px;">Cambiar contraseña</h3>
+            <form method="post" id="form-password-change" class="c-form-grid">
+                {% csrf_token %}
+
+                <div class="c-field">
+                    {{ form.old_password.label_tag }}
+                    <div style="position:relative; display:inline-flex; align-items:center;">
+                        {{ form.old_password }}
+                        <button type="button" class="c-btn-toggle-pw" data-target="id_old_password" aria-label="Mostrar contraseña actual">Mostrar</button>
+                    </div>
+                    {{ form.old_password.errors }}
+                </div>
+
+                <div class="c-field">
+                    {{ form.new_password1.label_tag }}
+                    <div style="position:relative; display:inline-flex; align-items:center;">
+                        {{ form.new_password1 }}
+                        <button type="button" class="c-btn-toggle-pw" data-target="id_new_password1" aria-label="Mostrar nueva contraseña">Mostrar</button>
+                    </div>
+                    {{ form.new_password1.errors }}
+                </div>
+
+                <div class="c-field">
+                    {{ form.new_password2.label_tag }}
+                    <div style="position:relative; display:inline-flex; align-items:center;">
+                        {{ form.new_password2 }}
+                        <button type="button" class="c-btn-toggle-pw" data-target="id_new_password2" aria-label="Mostrar confirmación">Mostrar</button>
+                    </div>
+                    {{ form.new_password2.errors }}
+                </div>
+
+                <div class="c-field c-field-hint">
+                    <p class="c-field-hint">
+                        La contraseña nueva debe cumplir los requisitos de seguridad del sistema:
+                        no debe ser demasiado común, no debe ser similar a sus datos personales,
+                        debe tener al menos 8 caracteres y no puede ser solo numérica.
+                    </p>
+                </div>
+
+                <div class="c-field c-field-actions">
+                    <button type="submit" class="c-btn c-btn-primary">Actualizar contraseña</button>
+                    <button type="button" class="c-btn c-btn-ghost" id="btn-cancel-password">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if messages %}
+    <div class="c-success" style="margin-top:14px;">
+        {% for message in messages %}
+        <p>{{ message }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="c-form-actions" style="margin-top:14px;">
+        <a class="c-btn c-btn-primary c-btn-sm" href="{% url 'cuentas:panel' %}">Volver al panel</a>
+    </div>
+</div>
+{% endblock %}

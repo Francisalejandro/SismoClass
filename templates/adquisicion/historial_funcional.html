@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Historial Funcional - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / consultas de intentos / historial funcional</p>
+        <h1>Historial Funcional</h1>
+        <p class="c-sub">Consulta cronológica de intentos de adquisición y sus análisis asociados.</p>
+    </div>
+    <div class="c-head-actions">
+        <span class="c-chip demo">
+        {% if total_intentos == 1 %}1 intento registrado{% else %}{{ total_intentos }} intentos registrados{% endif %}
+        </span>
+    </div>
+</header>
+
+<div class="c-form">
+    {% if not intentos %}
+    <div class="c-warning">
+        <strong>No hay intentos de adquisición registrados.</strong><br>
+        No existen intentos visibles para su usuario.
+    </div>
+    {% else %}
+    <div class="c-table-wrap">
+        <table class="c-table c-table-striped">
+            <thead>
+                <tr>
+                    <th>Red</th>
+                    <th>Estación</th>
+                    <th>Canal</th>
+                    <th>Estado</th>
+                    <th>Etapa</th>
+                    <th>Creado</th>
+                    <th>Usuario</th>
+                    <th>Análisis</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for intento in intentos %}
+                <tr>
+                    <td>{{ intento.red }}</td>
+                    <td>{{ intento.codigo }}</td>
+                    <td>{{ intento.canal }}</td>
+                    <td>{{ intento.get_estado_display }}</td>
+                    <td>{{ intento.etapa|default:"—" }}</td>
+                    <td>{{ intento.creado_en|date:"d/m/Y H:i" }}</td>
+                    <td>{{ intento.usuario|default:"—" }}</td>
+                    <td>
+                        {% if intento.registroseismico %}
+                            {% if intento.registroseismico.analisis_filtrados %}
+                                {% for analisis in intento.registroseismico.analisis_filtrados %}
+                                    <div class="c-analisis-item">
+                                        <span class="c-analisis-badge c-badge-{{ analisis.clase|lower }}">{{ analisis.get_clase_display }}</span>
+                                        <span class="c-analisis-score">Score: {{ analisis.score }}</span>
+                                        <span class="c-analisis-estado">{{ analisis.get_estado_display }}</span>
+                                        <span class="c-analisis-modelo">{{ analisis.modelo_ia.nombre }} v{{ analisis.modelo_ia.version }}</span>
+                                        <span class="c-analisis-fecha">{{ analisis.fecha|date:"d/m/Y H:i" }}</span>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <span class="c-badge c-badge-empty">Sin análisis</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="c-badge c-badge-empty">Sin análisis</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'adquisicion:detalle_intento' intento.pk %}" class="c-btn c-btn-ghost c-btn-sm">Detalle</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="c-pagination">
+        <span class="c-pagination-info">
+            Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Consulta de Intentos - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / consultas de intentos</p>
+        <h1>Consulta de Intentos de Adquisición</h1>
+        <p class="c-sub">Consulta los intentos de adquisición sísmica registrados en el sistema.</p>
+    </div>
+    <div class="c-head-actions">
+        <span class="c-chip demo">
+        {% if total_intentos == 1 %}1 intento registrado{% else %}{{ total_intentos }} intentos registrados{% endif %}
+    </span>
+    </div>
+</header>
+
+<div class="c-form">
+    {% if not form.hay_redes_disponibles %}
+    <div class="c-warning">
+        <strong>No hay redes disponibles para filtrar.</strong><br>
+        No existen estaciones en el catálogo ni intentos de adquisición visibles para su usuario.
+    </div>
+    {% elif form.red.value and not form.hay_estaciones_disponibles %}
+    <div class="c-warning">
+        <strong>Sin estaciones disponibles para la red seleccionada.</strong>
+    </div>
+    {% elif form.codigo.value and not form.hay_canales_disponibles %}
+    <div class="c-warning">
+        <strong>Sin canales disponibles para la estación seleccionada.</strong>
+    </div>
+    {% endif %}
+    <form method="get" class="c-form-grid" id="form-filtros-intentos">
+        {% csrf_token %}
+        <div class="c-field">
+            {{ form.red.label_tag }}
+            {{ form.red }}
+            {{ form.red.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.codigo.label_tag }}
+            {{ form.codigo }}
+            {{ form.codigo.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.canal.label_tag }}
+            {{ form.canal }}
+            {{ form.canal.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.ubicacion.label_tag }}
+            {{ form.ubicacion }}
+            {{ form.ubicacion.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.estado.label_tag }}
+            {{ form.estado }}
+            {{ form.estado.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.etapa.label_tag }}
+            {{ form.etapa }}
+            {{ form.etapa.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.inicio_solicitado_desde.label_tag }}
+            {{ form.inicio_solicitado_desde }}
+            {{ form.inicio_solicitado_desde.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.inicio_solicitado_hasta.label_tag }}
+            {{ form.inicio_solicitado_hasta }}
+            {{ form.inicio_solicitado_hasta.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.fin_solicitado_desde.label_tag }}
+            {{ form.fin_solicitado_desde }}
+            {{ form.fin_solicitado_desde.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.fin_solicitado_hasta.label_tag }}
+            {{ form.fin_solicitado_hasta }}
+            {{ form.fin_solicitado_hasta.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.codigo_rechazo.label_tag }}
+            {{ form.codigo_rechazo }}
+            {{ form.codigo_rechazo.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.con_registro.label_tag }}
+            {{ form.con_registro }}
+            {{ form.con_registro.errors }}
+        </div>
+        <div class="c-field c-field-actions">
+            <button class="c-btn c-btn-primary" type="submit">Filtrar</button>
+            <a href="{% url 'adquisicion:consulta_intentos' %}" class="c-btn c-btn-ghost">Limpiar</a>
+        </div>
+    </form>
+</div>
+
+{% if page_obj %}
+<table class="c-table">
+    <thead>
+        <tr>
+            <th>Red</th>
+            <th>Código</th>
+            <th>Canal</th>
+            <th>Ubicación</th>
+            <th>Inicio solicitado</th>
+            <th>Fin solicitado</th>
+            <th>Creado</th>
+            <th>Estado</th>
+            <th>Etapa</th>
+            <th>Usuario</th>
+            <th>Registro sísmico</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for intento in page_obj %}
+        <tr>
+            <td>{{ intento.red }}</td>
+            <td>{{ intento.codigo }}</td>
+            <td>{{ intento.canal }}</td>
+            <td>{{ intento.ubicacion }}</td>
+            <td>{{ intento.inicio_solicitado|date:"d/m/Y H:i" }}</td>
+            <td>{{ intento.fin_solicitado|date:"d/m/Y H:i" }}</td>
+            <td>{{ intento.creado_en|date:"d/m/Y H:i" }}</td>
+            <td>{{ intento.get_estado_display }}</td>
+            <td>{{ intento.etapa|default:"—" }}</td>
+            <td>{{ intento.usuario|default:"Sin usuario" }}</td>
+            <td>
+                {% if intento.tiene_registro %}
+                <span class="c-tag c-tag-ok">Sí</span>
+                {% else %}
+                <span class="c-tag c-tag-fail">No</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="{% url 'adquisicion:detalle_intento' pk=intento.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="c-pagination">
+    <span class="c-count">
+        Página {{ page_obj.number }} de {{ paginator.num_pages }} — {% if paginator.count == 1 %}1 intento{% else %}{{ paginator.count }} intentos{% endif %}
+    </span>
+    <div class="c-pagination-links">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Primera</a>
+        <a href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+        <a href="?page={{ paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" class="c-btn c-btn-ghost c-btn-sm">Última</a>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="c-empty">
+    <p>No se encontraron intentos de adquisición que coincidan con los filtros seleccionados.</p>
+</div>
+{% endif %}
+
+<script src="{% static 'assets/selectores.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        inicializarSelectoresDependientes(
+            "id_red",
+            "id_codigo",
+            "id_canal",
+            "{% url 'adquisicion:api_estaciones_por_red' %}",
+            "{% url 'adquisicion:api_canales_por_estacion' %}"
+        );
+        inicializarValidacionFechas(
+            "id_inicio_solicitado_desde",
+            "id_inicio_solicitado_hasta",
+            "id_fin_solicitado_desde",
+            "id_fin_solicitado_hasta"
+        );
+    });
+</script>
+{% endblock %}

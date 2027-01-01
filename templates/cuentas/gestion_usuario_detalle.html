@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Usuario {{ objetivo.username }} - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="usuario-detalle-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / usuarios</p>
+                <h1 id="usuario-detalle-title">Usuario: {{ objetivo.username }}</h1>
+                <p class="c-sub">Consulta individual de la cuenta de usuario.</p>
+            </div>
+            <div class="c-head-actions">
+                <a href="{% url 'cuentas:gestion_usuarios' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al listado</a>
+                {% if request.user.is_superuser %}
+                <a href="{% url 'cuentas:gestion_usuario_editar' pk=objetivo.pk %}" class="c-btn c-btn-ghost c-btn-sm">Editar</a>
+                {% elif request.user.es_administrador and objetivo.pk == request.user.pk %}
+                <a href="{% url 'cuentas:gestion_usuario_editar' pk=objetivo.pk %}" class="c-btn c-btn-ghost c-btn-sm">Editar</a>
+                {% elif request.user.es_administrador and not objetivo.is_superuser and objetivo.rol != 'administrador' %}
+                <a href="{% url 'cuentas:gestion_usuario_editar' pk=objetivo.pk %}" class="c-btn c-btn-ghost c-btn-sm">Editar</a>
+                {% endif %}
+                {% if request.user.is_superuser %}
+                <form action="{% url 'cuentas:gestion_usuario_activar_desactivar' pk=objetivo.pk %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="c-btn c-btn-ghost c-btn-sm" onclick="return confirm('¿Está seguro de que desea cambiar el estado de esta cuenta?')">
+                        {% if objetivo.is_active %}Desactivar{% else %}Activar{% endif %}
+                    </button>
+                </form>
+                {% elif request.user.es_administrador and not request.user.is_superuser and objetivo.pk != request.user.pk and not objetivo.is_superuser and objetivo.rol != 'administrador' %}
+                <form action="{% url 'cuentas:gestion_usuario_activar_desactivar' pk=objetivo.pk %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="c-btn c-btn-ghost c-btn-sm" onclick="return confirm('¿Está seguro de que desea cambiar el estado de esta cuenta?')">
+                        {% if objetivo.is_active %}Desactivar{% else %}Activar{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="c-form">
+            <div class="c-card">
+                <h2>Datos personales</h2>
+                <div class="c-field">
+                    <label class="c-label">Nombre de usuario</label>
+                    <p>{{ objetivo.username }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Nombre</label>
+                    <p>{{ objetivo.first_name|default:"—" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Apellidos</label>
+                    <p>{{ objetivo.last_name|default:"—" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Correo electrónico</label>
+                    <p>{{ objetivo.email|default:"—" }}</p>
+                </div>
+            </div>
+
+            <div class="c-card">
+                <h2>Estado de la cuenta</h2>
+                <div class="c-field">
+                    <label class="c-label">Rol</label>
+                    <p>
+                        <span class="c-tag {% if objetivo.rol == 'administrador' %}sienna{% else %}neutral{% endif %}">
+                            {{ objetivo.get_rol_display }}
+                        </span>
+                    </p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Estado</label>
+                    <p>
+                        <span class="c-state {% if objetivo.is_active %}ok{% else %}fail{% endif %}">
+                            {% if objetivo.is_active %}Activa{% else %}Inactiva{% endif %}
+                        </span>
+                    </p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Superusuario</label>
+                    <p>{{ objetivo.is_superuser|yesno:"Sí,No" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Personal de staff</label>
+                    <p>{{ objetivo.is_staff|yesno:"Sí,No" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Fecha de registro</label>
+                    <p>{{ objetivo.date_joined|date:"d/m/Y H:i" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Último acceso</label>
+                    <p>{{ objetivo.last_login|date:"d/m/Y H:i"|default:"—" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="c-form-actions" style="margin-top:20px;">
+            <a href="{% url 'cuentas:gestion_usuarios' %}" class="c-btn c-btn-primary c-btn-sm">Volver al listado</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

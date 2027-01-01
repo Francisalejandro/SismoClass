@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Panel - SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="panel-title">
+        <header class="c-panel-head">
+            <div class="c-panel-welcome">
+                <p class="c-eyebrow">Bienvenido, {{ request.user.get_username }}</p>
+                {% if request.user.es_administrador %}
+                <span class="c-chip c-chip-quiet">Administrador</span>
+                {% else %}
+                <span class="c-chip c-chip-quiet">Usuario</span>
+                {% endif %}
+            </div>
+            <h1 id="panel-title">Panel de usuario</h1>
+            <p class="c-auth-intro">
+                Desde este panel puede consultar su actividad de adquisiciones
+                y análisis, y acceder rápidamente a los módulos del sistema.
+            </p>
+        </header>
+
+        <!-- Resumen de actividad -->
+        <div class="c-statgrid c-panel-stats">
+            <div class="c-stat">
+                <div class="c-stat-dot"></div>
+                <div>
+                    <strong>{{ total_adquisiciones }}</strong>
+                    <p>Adquisiciones</p>
+                    <small>Intentos registrados</small>
+                </div>
+            </div>
+            <div class="c-stat sienna">
+                <div class="c-stat-dot"></div>
+                <div>
+                    <strong>{{ adquisiciones_exitosas }}</strong>
+                    <p>Adquisiciones exitosas</p>
+                    <small>Adquiridas correctamente</small>
+                </div>
+            </div>
+            <div class="c-stat amber">
+                <div class="c-stat-dot"></div>
+                <div>
+                    <strong>{{ total_analisis }}</strong>
+                    <p>Análisis</p>
+                    <small>Clasificaciones ejecutadas</small>
+                </div>
+            </div>
+            <div class="c-stat terrain">
+                <div class="c-stat-dot"></div>
+                <div>
+                    <strong>{{ analisis_sismo }}</strong>
+                    <p>Clasificaciones SISMO</p>
+                    <small>Clasificaciones sísmicas · RUIDO: {{ analisis_ruido }}</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accesos rápidos -->
+        <div class="c-panel-section">
+            <p class="c-eyebrow c-panel-section-title">Accesos rápidos</p>
+            <div class="c-head-actions c-panel-links">
+                <a href="{% url 'adquisicion:adquirir_iris' %}" class="c-btn c-btn-primary c-btn-sm">Adquisición IRIS</a>
+                <a href="{% url 'catalogo:consulta_estaciones' %}" class="c-btn c-btn-ghost c-btn-sm">Consultas de estaciones</a>
+                <a href="{% url 'adquisicion:consulta_intentos' %}" class="c-btn c-btn-ghost c-btn-sm">Consultas de intentos</a>
+                <a href="{% url 'analisis:crear_analisis' %}" class="c-btn c-btn-ghost c-btn-sm">Crear análisis</a>
+                <a href="{% url 'analisis:resultados_analisis' %}" class="c-btn c-btn-ghost c-btn-sm">Resultados</a>
+                <a href="{% url 'analisis:historial_analisis' %}" class="c-btn c-btn-ghost c-btn-sm">Historial</a>
+            </div>
+        </div>
+
+        <!-- Mi cuenta -->
+        <div class="c-panel-section">
+            <p class="c-eyebrow c-panel-section-title">Mi cuenta</p>
+            <div class="c-head-actions c-panel-links">
+                <a href="{% url 'cuentas:perfil' %}" class="c-btn c-btn-ghost c-btn-sm">Mi perfil</a>
+            </div>
+        </div>
+
+        <!-- Actividad reciente -->
+        <div class="c-panel-section">
+            <p class="c-eyebrow c-panel-section-title">Actividad reciente</p>
+
+            {% if hay_actividad %}
+            <div class="c-table-wrap c-panel-table">
+                <table class="c-table">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Red</th>
+                            <th>Código</th>
+                            <th>Canal</th>
+                            <th>Estado / Clasificación</th>
+                            <th>Fecha</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for intento in intentos_recientes %}
+                        <tr>
+                            <td data-label="Tipo"><span class="c-tag neutral">Adquisición</span></td>
+                            <td data-label="Red">{{ intento.red }}</td>
+                            <td data-label="Código">{{ intento.codigo }}</td>
+                            <td data-label="Canal">{{ intento.canal }}</td>
+                            <td data-label="Estado / Clasificación">
+                                <span class="c-state {% if intento.estado == 'adquirido' %}ok{% elif intento.estado == 'rechazado' or intento.estado == 'fallido' %}fail{% endif %}">
+                                    {{ intento.get_estado_display }}
+                                </span>
+                            </td>
+                            <td data-label="Fecha">{{ intento.creado_en|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                <a href="{% url 'adquisicion:detalle_intento' pk=intento.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% for analisis in analisis_recientes %}
+                        <tr>
+                            <td data-label="Tipo"><span class="c-tag neutral">Análisis</span></td>
+                            <td data-label="Red">{{ analisis.registro_seismico.intento_adquisicion.red }}</td>
+                            <td data-label="Código">{{ analisis.registro_seismico.intento_adquisicion.codigo }}</td>
+                            <td data-label="Canal">{{ analisis.registro_seismico.intento_adquisicion.canal }}</td>
+                            <td data-label="Estado / Clasificación">
+                                <span class="c-tag {% if analisis.clase == 'SISMO' %}sismo{% elif analisis.clase == 'RUIDO' %}ruido{% else %}neutral{% endif %}">
+                                    {{ analisis.clase|default:"—" }}
+                                </span>
+                            </td>
+                            <td data-label="Fecha">{{ analisis.fecha|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                <a href="{% url 'analisis:detalle_analisis' pk=analisis.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="c-empty">
+                <p>No hay actividad registrada aún.</p>
+                <p>Comience con una adquisición desde IRIS o consulte el catálogo de estaciones.</p>
+                <div class="c-head-actions">
+                    <a href="{% url 'adquisicion:adquirir_iris' %}" class="c-btn c-btn-primary c-btn-sm">Realizar primera adquisición</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Mapa de Cuba - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Mapa / catálogo de estaciones</p>
+        <h1>Mapa de Cuba</h1>
+        <p class="c-sub">Mapa local y autocontenido con estaciones sísmicas reales. Seleccione un marcador para ver su ficha.</p>
+    </div>
+    <div class="c-head-actions">
+        {% if estaciones %}
+        <span class="c-chip demo">Coordenadas reales · {{ estaciones|length }} estaciones</span>
+        {% else %}
+        <span class="c-chip demo">Sin estaciones con coordenadas</span>
+        {% endif %}
+    </div>
+</header>
+
+<div class="c-map-layout">
+    <section class="c-card c-map-card" aria-labelledby="map-title">
+        <div class="c-map-head">
+            <div>
+                <p class="c-eyebrow">Vista de archipiélago</p>
+                <h2 id="map-title">Cuba · red de estaciones sísmicas</h2>
+            </div>
+            <div class="c-head-actions">
+                <span class="c-chip">Mapa local · SVG</span>
+                <span class="c-chip quiet">geoBoundaries CUB ADM0</span>
+            </div>
+        </div>
+        <div class="c-map-scroll">
+            <div class="c-map-canvas">
+                <img
+                    src="{% static 'assets/contorno-cuba.svg' %}"
+                    alt="Mapa de Cuba"
+                    class="c-map-canvas-svg"
+                />
+                {% for item in estaciones %}
+                <button
+                    class="c-marker"
+                    type="button"
+                    data-station="{{ item.obj.red }}.{{ item.obj.codigo }}"
+                    data-red="{{ item.obj.red }}"
+                    data-codigo="{{ item.obj.codigo }}"
+                    data-estacion-id="{{ item.obj.id }}"
+                    data-nombre="{{ item.obj.nombre|escapejs }}"
+                    data-latitud="{{ item.obj.latitud }}"
+                    data-longitud="{{ item.obj.longitud }}"
+                    data-elevacion="{{ item.obj.elevacion|default:'—' }}"
+                    data-activa="{{ item.obj.activa|yesno:'Activa,Inactiva' }}"
+                    style="left: {{ item.svg_x }}%; top: {{ item.svg_y }}%;"
+                    aria-label="Seleccionar estación {{ item.obj.nombre }}, {{ item.obj.red }}.{{ item.obj.codigo }}"
+                    aria-pressed="false"
+                    title="{{ item.obj.nombre }} · {{ item.obj.red }}.{{ item.obj.codigo }}"
+                >
+                    {{ forloop.counter }}
+                </button>
+                {% empty %}
+                <p class="micro" style="text-align: center; margin-top: 20%;">
+                    No hay estaciones con coordenadas disponibles en el catálogo.
+                </p>
+                <p class="micro" style="text-align: center; margin-top: 10px;">
+                    <a href="{% url 'catalogo:consulta_estaciones' %}" class="c-btn c-btn-ghost c-btn-sm">Consultar catálogo de estaciones</a>
+                </p>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="c-map-legend">
+            <div class="c-legend-items">
+                <span><i style="background:#fff;border:2px solid #9c4a1e;"></i>Estación de la red</span>
+                <span><i style="background:#faf6ec;border:1px solid #6b7f52;"></i>Territorio de Cuba</span>
+            </div>
+            {% if estaciones %}
+            <span>{% if estaciones|length == 1 %}1 estación con coordenadas válidas{% else %}{{ estaciones|length }} estaciones con coordenadas válidas{% endif %}</span>
+            {% else %}
+            <span>Sin estaciones con coordenadas</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <aside class="c-card c-station-card" aria-labelledby="stations-title">
+        <div class="c-station-head">
+            <div>
+                <p class="c-eyebrow">Catálogo de estaciones</p>
+                <h2 id="stations-title">Estaciones</h2>
+            </div>
+            <span class="c-chip">{{ estaciones|length }}</span>
+        </div>
+        <div class="c-station-list">
+            {% for item in estaciones %}
+            <button
+                class="c-station{% if forloop.first %} is-selected{% endif %}"
+                type="button"
+                data-station="{{ item.obj.red }}.{{ item.obj.codigo }}"
+                data-red="{{ item.obj.red }}"
+                data-codigo="{{ item.obj.codigo }}"
+                data-estacion-id="{{ item.obj.id }}"
+                data-nombre="{{ item.obj.nombre|escapejs }}"
+                data-latitud="{{ item.obj.latitud }}"
+                data-longitud="{{ item.obj.longitud }}"
+                data-elevacion="{{ item.obj.elevacion|default:'—' }}"
+                data-activa="{{ item.obj.activa|yesno:'Activa,Inactiva' }}"
+                aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+            >
+                <span class="c-station-dot"></span>
+                <span>
+                    <strong>{{ item.obj.nombre }}</strong>
+                    <small>{{ item.obj.red }}.{{ item.obj.codigo }} · {{ item.obj.latitud }}, {{ item.obj.longitud }}</small>
+                </span>
+            </button>
+            {% empty %}
+            <p class="micro" style="text-align: center; padding: 20px;">
+                No hay estaciones registradas con coordenadas válidas.
+            </p>
+            <p class="micro" style="text-align: center; margin-top: 10px;">
+                <a href="{% url 'catalogo:consulta_estaciones' %}" class="c-btn c-btn-ghost c-btn-sm">Consultar catálogo de estaciones</a>
+            </p>
+            {% endfor %}
+        </div>
+        {% if estaciones %}
+        <p class="micro">Red {{ estaciones.0.obj.red }} · ubicación 00 · canales HHZ/HHN/HHE.</p>
+        {% else %}
+        <p class="micro">Red CW · ubicación 00 · canales HHZ/HHN/HHE.</p>
+        {% endif %}
+    </aside>
+</div>
+
+<section class="c-ficha" aria-live="polite" aria-labelledby="sel-name">
+    <div>
+        <p class="c-eyebrow">Estación seleccionada</p>
+        <h2 id="sel-name">{% if estaciones %}{{ estaciones.0.obj.nombre }}{% else %}Seleccione una estación{% endif %}</h2>
+        <p class="c-ficha-region" id="sel-region">{% if estaciones %}{{ estaciones.0.obj.nombre }}{% else %}—{% endif %}</p>
+    </div>
+    <dl class="c-ficha-grid">
+        {% if estaciones %}
+        <div><dt>Red</dt><dd id="sel-red">{{ estaciones.0.obj.red }}</dd></div>
+        <div><dt>Código</dt><dd id="sel-codigo">{{ estaciones.0.obj.codigo }}</dd></div>
+        <div><dt>Coordenadas</dt><dd id="sel-coords">{{ estaciones.0.obj.latitud }}, {{ estaciones.0.obj.longitud }}</dd></div>
+        <div><dt>Elevación</dt><dd id="sel-elevacion">{{ estaciones.0.obj.elevacion|default:"—" }} msnm</dd></div>
+        <div><dt>Estado</dt><dd id="sel-estado">Activa</dd></div>
+        {% else %}
+        <div><dt>Red</dt><dd id="sel-red">—</dd></div>
+        <div><dt>Código</dt><dd id="sel-codigo">—</dd></div>
+        <div><dt>Coordenadas</dt><dd id="sel-coords">—</dd></div>
+        <div><dt>Elevación</dt><dd id="sel-elevacion">— msnm</dd></div>
+        <div><dt>Estado</dt><dd id="sel-estado">—</dd></div>
+        {% endif %}
+    </dl>
+    <div class="c-ficha-actions">
+        {% if not request.user.is_authenticated %}
+        <a class="c-btn c-btn-primary c-btn-sm" href="{% url 'cuentas:login' %}">Ingresar al sistema</a>
+        {% endif %}
+        <span class="micro">Datos del catálogo sísmico de Cuba.</span>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Adquisiciones - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="adquisiciones-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / adquisiciones</p>
+                <h1 id="adquisiciones-title">Supervisión de adquisiciones</h1>
+                <p class="c-sub">Consulta de todos los intentos de adquisición del sistema.</p>
+            </div>
+            <a href="{% url 'cuentas:gestion' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al panel</a>
+        </header>
+
+        <!-- Filtros -->
+        <div class="c-form">
+            <form method="get" class="c-form-grid" id="form-filtros-adquisiciones">
+                {% csrf_token %}
+                <div class="c-field">
+                    <label for="id_usuario">Usuario</label>
+                    <input type="text" name="usuario" id="id_usuario" value="{{ filtros.usuario }}" class="c-input" placeholder="Nombre de usuario">
+                </div>
+                <div class="c-field">
+                    <label for="id_estado">Estado</label>
+                    <select name="estado" id="id_estado" class="c-input">
+                        <option value="">Todos</option>
+                        {% for valor, etiqueta in estados_disponibles %}
+                        <option value="{{ valor }}" {% if filtros.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="c-field">
+                    <label for="id_estacion">Estación</label>
+                    <input type="text" name="estacion" id="id_estacion" value="{{ filtros.estacion }}" class="c-input" placeholder="Código o nombre de estación">
+                </div>
+                <div class="c-field">
+                    <label for="id_fecha">Fecha</label>
+                    <input type="date" name="fecha" id="id_fecha" value="{{ filtros.fecha }}" class="c-input">
+                </div>
+                <div class="c-field c-field-actions">
+                    <button type="submit" class="c-btn c-btn-primary">Aplicar filtros</button>
+                    {% if filtros.usuario or filtros.estado or filtros.estacion or filtros.fecha %}
+                    <a href="{% url 'cuentas:gestion_adquisiciones' %}" class="c-btn c-btn-ghost">Limpiar</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Listado -->
+        {% if not intentos %}
+        <div class="c-empty">
+            <p class="c-fine">No se encontraron intentos de adquisición con los filtros aplicados.</p>
+        </div>
+        {% else %}
+        <div class="c-table-wrap">
+            <table class="c-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Usuario</th>
+                        <th>Estación</th>
+                        <th>Red / Código</th>
+                        <th>Canal</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for intento in intentos %}
+                    <tr>
+                        <td>{{ intento.pk }}</td>
+                        <td>
+                            {{ intento.usuario.username|default:"—" }}
+                            <small>{{ intento.usuario.email|default:"" }}</small>
+                        </td>
+                        <td>
+                            {% if intento.estacion %}
+                            {{ intento.estacion.red }} - {{ intento.estacion.codigo }}
+                            {% else %}
+                            <span class="c-text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ intento.red }} / {{ intento.codigo }}</td>
+                        <td>{{ intento.canal }}</td>
+                        <td>
+                            <span class="c-state {% if intento.estado == 'adquirido' %}ok{% elif intento.estado == 'rechazado' or intento.estado == 'fallido' %}fail{% endif %}">
+                                {{ intento.get_estado_display }}
+                            </span>
+                        </td>
+                        <td>{{ intento.creado_en|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            <a href="{% url 'adquisicion:detalle_intento' pk=intento.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="c-pagination">
+            <span class="c-pagination-info">
+                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+            </span>
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if filtros.usuario %}&usuario={{ filtros.usuario }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.estacion %}&estacion={{ filtros.estacion }}{% endif %}{% if filtros.fecha %}&fecha={{ filtros.fecha }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if filtros.usuario %}&usuario={{ filtros.usuario }}{% endif %}{% if filtros.estado %}&estado={{ filtros.estado }}{% endif %}{% if filtros.estacion %}&estacion={{ filtros.estacion }}{% endif %}{% if filtros.fecha %}&fecha={{ filtros.fecha }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

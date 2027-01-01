@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Análisis - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="analisis-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / análisis</p>
+                <h1 id="analisis-title">Análisis y resultados</h1>
+                <p class="c-sub">Consulta de todos los análisis de inferencia del sistema.</p>
+            </div>
+            <a href="{% url 'cuentas:gestion' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al panel</a>
+        </header>
+
+        <!-- Filtros -->
+        <div class="c-form">
+            <form method="get" class="c-form-grid" id="form-filtros-analisis">
+                {% csrf_token %}
+                <div class="c-field">
+                    <label for="id_usuario">Usuario</label>
+                    <input type="text" name="usuario" id="id_usuario" value="{{ filtros.usuario }}" class="c-input" placeholder="Nombre de usuario">
+                </div>
+                <div class="c-field">
+                    <label for="id_clase">Clasificación</label>
+                    <select name="clase" id="id_clase" class="c-input">
+                        <option value="">Todas</option>
+                        {% for valor, etiqueta in clases_disponibles %}
+                        <option value="{{ valor }}" {% if filtros.clase == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="c-field">
+                    <label for="id_fecha">Fecha</label>
+                    <input type="date" name="fecha" id="id_fecha" value="{{ filtros.fecha }}" class="c-input">
+                </div>
+                <div class="c-field c-field-actions">
+                    <button type="submit" class="c-btn c-btn-primary">Aplicar filtros</button>
+                    {% if filtros.usuario or filtros.clase or filtros.fecha %}
+                    <a href="{% url 'cuentas:gestion_analisis' %}" class="c-btn c-btn-ghost">Limpiar</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Listado -->
+        {% if not analisis %}
+        <div class="c-empty">
+            <p class="c-fine">No se encontraron análisis con los filtros aplicados.</p>
+        </div>
+        {% else %}
+        <div class="c-table-wrap">
+            <table class="c-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Usuario</th>
+                        <th>Estación</th>
+                        <th>Clasificación</th>
+                        <th>Estado</th>
+                        <th>Score</th>
+                        <th>Modelo IA</th>
+                        <th>Fecha</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for analisis_item in analisis %}
+                    <tr>
+                        <td>{{ analisis_item.pk }}</td>
+                        <td>
+                            {{ analisis_item.usuario.username|default:"—" }}
+                        </td>
+                        <td>
+                            {% if analisis_item.registro_seismico.intento_adquisicion.estacion %}
+                            {{ analisis_item.registro_seismico.intento_adquisicion.estacion.red }} - {{ analisis_item.registro_seismico.intento_adquisicion.estacion.codigo }}
+                            {% else %}
+                            <span class="c-text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="c-tag {% if analisis_item.clase == 'SISMO' %}sismo{% elif analisis_item.clase == 'RUIDO' %}ruido{% else %}neutral{% endif %}">
+                                {{ analisis_item.clase|default:"—" }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="c-state {% if analisis_item.estado == 'completado' %}ok{% else %}fail{% endif %}">
+                                {{ analisis_item.get_estado_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {{ analisis_item.score|default:"—" }}
+                        </td>
+                        <td>
+                            {{ analisis_item.modelo_ia.nombre }} v{{ analisis_item.modelo_ia.version }}
+                        </td>
+                        <td>{{ analisis_item.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            <a href="{% url 'analisis:detalle_analisis' pk=analisis_item.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="c-pagination">
+            <span class="c-pagination-info">
+                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+            </span>
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if filtros.usuario %}&usuario={{ filtros.usuario }}{% endif %}{% if filtros.clase %}&clase={{ filtros.clase }}{% endif %}{% if filtros.fecha %}&fecha={{ filtros.fecha }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Anterior</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if filtros.usuario %}&usuario={{ filtros.usuario }}{% endif %}{% if filtros.clase %}&clase={{ filtros.clase }}{% endif %}{% if filtros.fecha %}&fecha={{ filtros.fecha }}{% endif %}" class="c-btn c-btn-ghost c-btn-sm">Siguiente</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

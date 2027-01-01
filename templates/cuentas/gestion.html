@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Administración - SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="gestion-title">
+        <header class="c-panel-head">
+            <div class="c-panel-welcome">
+                <p class="c-eyebrow">Administración SismoClass</p>
+                <h1 id="gestion-title">Panel de administración</h1>
+                <p class="c-auth-intro">
+                    Bienvenido, <strong>{{ request.user.get_username }}</strong>.
+                    Desde aquí puede supervisar el estado del sistema y
+                    acceder a las secciones administrativas.
+                </p>
+                <span class="c-chip c-chip-quiet">Administrador</span>
+            </div>
+        </header>
+
+        <!-- Estadísticas generales -->
+        <div class="c-panel-section">
+            <p class="c-eyebrow c-panel-section-title">Estadísticas del sistema</p>
+            <div class="c-statgrid c-panel-stats">
+                <div class="c-stat">
+                    <div class="c-stat-dot"></div>
+                    <div>
+                        <strong>{{ total_usuarios }}</strong>
+                        <p>Usuarios</p>
+                        <small>Cuentas registradas</small>
+                    </div>
+                </div>
+                <div class="c-stat">
+                    <div class="c-stat-dot"></div>
+                    <div>
+                        <strong>{{ total_adquisiciones }}</strong>
+                        <p>Adquisiciones</p>
+                        <small>Intentos registrados</small>
+                    </div>
+                </div>
+                <div class="c-stat sienna">
+                    <div class="c-stat-dot"></div>
+                    <div>
+                        <strong>{{ adquisiciones_exitosas }}</strong>
+                        <p>Adquisiciones exitosas</p>
+                        <small>Adquiridas correctamente</small>
+                    </div>
+                </div>
+                <div class="c-stat amber">
+                    <div class="c-stat-dot"></div>
+                    <div>
+                        <strong>{{ total_analisis }}</strong>
+                        <p>Análisis</p>
+                        <small>Clasificaciones ejecutadas</small>
+                    </div>
+                </div>
+                <div class="c-stat terrain">
+                    <div class="c-stat-dot"></div>
+                    <div>
+                        <strong>{{ analisis_sismo }}</strong>
+                        <p>Clasificaciones SISMO</p>
+                        <small>RUIDO: {{ analisis_ruido }}</small>
+                    </div>
+                </div>
+                <div class="c-stat">
+                    <div class="c-stat-dot"></div>
+                    <div>
+                        <strong>{{ total_estaciones }}</strong>
+                        <p>Estaciones</p>
+                        <small>Registradas en el catálogo</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accesos administrativos -->
+        <div class="c-panel-section">
+            <p class="c-eyebrow c-panel-section-title">Accesos administrativos</p>
+            <div class="c-head-actions c-panel-links">
+                <a href="{% url 'cuentas:historial_tecnico' %}" class="c-btn c-btn-ghost c-btn-sm">Auditoría técnica</a>
+                <a href="{% url 'cuentas:gestion_adquisiciones' %}" class="c-btn c-btn-ghost c-btn-sm">Adquisiciones</a>
+                <a href="{% url 'cuentas:gestion_analisis' %}" class="c-btn c-btn-ghost c-btn-sm">Análisis y resultados</a>
+                <a href="{% url 'cuentas:gestion_usuarios' %}" class="c-btn c-btn-ghost c-btn-sm">Gestión de usuarios</a>
+                <a href="{% url 'cuentas:gestion_modelos' %}" class="c-btn c-btn-ghost c-btn-sm">Gestión de modelos de IA</a>
+                <a href="{% url 'cuentas:gestion_estaciones' %}" class="c-btn c-btn-ghost c-btn-sm">Catálogo de estaciones</a>
+            </div>
+            <p class="c-fine" style="margin-top:10px;">
+                Desde este panel puede supervisar auditoría técnica,
+                adquisiciones, análisis y resultados, usuarios, modelos de IA
+                y el catálogo de estaciones.
+            </p>
+        </div>
+    </section>
+</div>
+{% endblock %}

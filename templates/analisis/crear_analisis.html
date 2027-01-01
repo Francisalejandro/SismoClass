@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Crear Análisis - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / consultas de análisis / crear análisis</p>
+        <h1>Crear Análisis</h1>
+        <p class="c-sub">Selecciona un registro sísmico existente y el modelo de IA para iniciar el proceso de análisis.</p>
+    </div>
+</header>
+
+{% if modelos_ia_disponibles %}
+<div class="c-form">
+    <form method="get" class="c-form-grid" id="form-filtros-crear">
+        {% csrf_token %}
+        <div class="c-field">
+            {{ form.red.label_tag }}
+            {{ form.red }}
+            {{ form.red.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.codigo.label_tag }}
+            {{ form.codigo }}
+            {{ form.codigo.errors }}
+        </div>
+        <div class="c-field">
+            {{ form.canal.label_tag }}
+            {{ form.canal }}
+            {{ form.canal.errors }}
+        </div>
+        <div class="c-field c-field-actions">
+            <button class="c-btn c-btn-primary" type="submit">Filtrar</button>
+            <a href="{% url 'analisis:crear_analisis' %}" class="c-btn c-btn-ghost">Limpiar</a>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+{% if modelos_ia_disponibles %}
+<div class="c-form">
+    <form method="post" action="{% url 'analisis:ejecutar_analisis' %}" class="c-form-grid" id="form-selector-modelo">
+        {% csrf_token %}
+        <div class="c-field">
+            <label for="modelo_ia_global">Modelo de IA para ejecutar</label>
+            <select id="modelo_ia_global" name="modelo_ia_id" class="c-input c-input-sm">
+                {% for modelo in modelos_ia_disponibles %}
+                <option value="{{ modelo.pk }}">{{ modelo.nombre }} v{{ modelo.version }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="c-field c-field-actions">
+            <button class="c-btn c-btn-primary" type="button" onclick="ejecutarAnalisisSeleccionado()">Ejecutar análisis en registros seleccionados</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+{% if registros %}
+<table class="c-table">
+    <thead>
+        <tr>
+            <th>Red</th>
+            <th>Código</th>
+            <th>Canal</th>
+            <th>Estación</th>
+            <th>Modelo de IA</th>
+            <th>Fecha de creación</th>
+            <th>Acción</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for registro in registros %}
+        <tr>
+            <td>{{ registro.intento_adquisicion.red }}</td>
+            <td>{{ registro.intento_adquisicion.codigo }}</td>
+            <td>{{ registro.intento_adquisicion.canal }}</td>
+            <td>{{ registro.intento_adquisicion.estacion|default:"No asociada" }}</td>
+            <td>
+                {% if modelos_ia_disponibles %}
+                <form method="post" action="{% url 'analisis:ejecutar_analisis' %}" class="c-form-inline" style="display:inline;" id="form-ejecutar-{{ registro.pk }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="registro_seismico_id" value="{{ registro.pk }}">
+                    <input type="hidden" name="modelo_ia_id" value="{{ modelo_ia_disponibles.first.pk }}">
+                    <button class="c-btn c-btn-primary c-btn-sm" type="button" onclick="ejecutarAnalisisRegistro({{ registro.pk }})">Ejecutar análisis</button>
+                </form>
+                <div id="resultado-ejecutar-{{ registro.pk }}" class="resultado-analisis" style="margin-top:8px;"></div>
+                {% else %}
+                <span class="c-tag c-tag.fail">Sin modelo disponible</span>
+                {% endif %}
+            </td>
+            <td>{{ registro.creado_en|date:"d/m/Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="c-empty">
+    <p>No se encontraron registros sísmicos disponibles para análisis.</p>
+    <p>El modelo de IA seleccionado arriba estará disponible para ejecutar análisis cuando existan registros.</p>
+</div>
+{% endif %}
+
+{% if not modelos_ia_disponibles %}
+<div class="c-empty">
+    <p>No hay ningún modelo de IA activo disponible para realizar análisis. Contacta al administrador.</p>
+</div>
+{% endif %}
+
+<input type="hidden" id="url-detalle-analisis-base" value="{% url 'analisis:detalle_analisis' pk=0 %}">
+
+<script src="{% static 'assets/selectores.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        inicializarSelectoresDependientes(
+            "id_red",
+            "id_codigo",
+            "id_canal",
+            "{% url 'analisis:api_estaciones_por_red' %}",
+            "{% url 'analisis:api_canales_por_estacion' %}"
+        );
+    });
+</script>
+{% endblock %}

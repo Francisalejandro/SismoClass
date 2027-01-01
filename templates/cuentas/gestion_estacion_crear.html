@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar estación - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="estacion-crear-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / estaciones</p>
+                <h1 id="estacion-crear-title">Registrar estación</h1>
+                <p class="c-sub">Cree una nueva estación en el catálogo. La estación se creará inicialmente activa.</p>
+            </div>
+            <a href="{% url 'cuentas:gestion_estaciones' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al listado</a>
+        </header>
+
+        {% if errores %}
+        <div class="c-warning">
+            <p>Corrija los siguientes errores antes de continuar:</p>
+            <ul style="margin:8px 0 0 0; padding-left:20px;">
+                {% for campo, mensaje in errores.items %}
+                <li><strong>{{ campo }}:</strong> {{ mensaje }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="c-form">
+            <form method="post" class="c-form-grid" id="form-estacion-crear">
+                {% csrf_token %}
+
+                <div class="c-field">
+                    <label for="id_red">Red <span style="color:var(--danger);">*</span></label>
+                    <input type="text" name="red" id="id_red" class="c-input"
+                           value="{{ datos.red }}" placeholder="Ej. CW" maxlength="10" required>
+                    {% if errores.red %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.red }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_codigo">Código <span style="color:var(--danger);">*</span></label>
+                    <input type="text" name="codigo" id="id_codigo" class="c-input"
+                           value="{{ datos.codigo }}" placeholder="Ej. GTBY" maxlength="50" required>
+                    {% if errores.codigo %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.codigo }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_nombre">Nombre</label>
+                    <input type="text" name="nombre" id="id_nombre" class="c-input"
+                           value="{{ datos.nombre }}" placeholder="Nombre descriptivo" maxlength="200">
+                </div>
+
+                <div class="c-field">
+                    <label for="id_latitud">Latitud</label>
+                    <input type="number" name="latitud" id="id_latitud" class="c-input"
+                           value="{{ datos.latitud }}" step="any" min="-90" max="90"
+                           placeholder="Ej. 19.976480">
+                    <p class="c-field-hint">Grados decimales entre -90 y 90.</p>
+                    {% if errores.latitud %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.latitud }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_longitud">Longitud</label>
+                    <input type="number" name="longitud" id="id_longitud" class="c-input"
+                           value="{{ datos.longitud }}" step="any" min="-180" max="180"
+                           placeholder="Ej. -76.415131">
+                    <p class="c-field-hint">Grados decimales entre -180 y 180.</p>
+                    {% if errores.longitud %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.longitud }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_elevacion">Elevación</label>
+                    <input type="number" name="elevacion" id="id_elevacion" class="c-input"
+                           value="{{ datos.elevacion }}" step="0.01"
+                           placeholder="Ej. 20.00">
+                    <p class="c-field-hint">Metros sobre el nivel del mar.</p>
+                    {% if errores.elevacion %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.elevacion }}</p>{% endif %}
+                </div>
+
+                <div class="c-card" style="margin-top:20px;">
+                    <h2>Estado inicial</h2>
+                    <div class="c-field">
+                        <p><strong>La estación se creará activa.</strong></p>
+                        <p class="c-field-hint">
+                            Las nuevas estaciones se registran inicialmente como activas.
+                            El estado puede modificarse posteriormente desde la gestión de estaciones.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="c-field c-field-actions" style="margin-top:20px;">
+                    <button type="submit" class="c-btn c-btn-primary">Registrar estación</button>
+                    <a href="{% url 'cuentas:gestion_estaciones' %}" class="c-btn c-btn-ghost">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

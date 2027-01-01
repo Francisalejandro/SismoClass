@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}Detalle de Análisis - SismoClass{% endblock %}
+
+{% block content %}
+<header class="c-pagehead">
+    <div>
+        <p class="c-crumb">Catálogo / consultas de análisis / detalle</p>
+        <h1>Detalle de Análisis</h1>
+        <p class="c-sub">Detalle del análisis de inferencia sísmica seleccionado.</p>
+    </div>
+</header>
+
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Identificador</label>
+        <p>{{ analisis.pk }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Fecha y hora</label>
+        <p>{{ analisis.fecha|date:"d/m/Y H:i:s" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Estado de ejecución</label>
+        <p>{{ analisis.get_estado_display }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Clasificación</label>
+        <p>{{ analisis.clase|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Score</label>
+        <p>{{ analisis.score|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Umbral aplicado</label>
+        <p>{{ analisis.umbral_usado|default:"—" }}</p>
+    </div>
+</div>
+
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Modelo de IA</label>
+        <p>{{ analisis.modelo_ia.nombre }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Versión del modelo</label>
+        <p>{{ analisis.modelo_ia.version }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Usuario responsable</label>
+        <p>{{ analisis.usuario|default:"Sin usuario" }}</p>
+    </div>
+</div>
+
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Registro sísmico de origen</label>
+        <p>{{ analisis.registro_seismico.pk }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Intento de adquisición</label>
+        <p>
+            {{ analisis.registro_seismico.intento_adquisicion.pk }}
+            {% if analisis.registro_seismico.intento_adquisicion.etapa %}
+                ({{ analisis.registro_seismico.intento_adquisicion.etapa }})
+            {% endif %}
+        </p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Red</label>
+        <p>{{ analisis.registro_seismico.intento_adquisicion.red }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Código de estación</label>
+        <p>{{ analisis.registro_seismico.intento_adquisicion.codigo }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Canal</label>
+        <p>{{ analisis.registro_seismico.intento_adquisicion.canal }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Ubicación</label>
+        <p>{{ analisis.registro_seismico.intento_adquisicion.ubicacion|default:"—" }}</p>
+    </div>
+</div>
+
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Inicio ventana (ns)</label>
+        <p>{{ analisis.registro_seismico.inicio_ventana_ns }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Fin ventana (ns)</label>
+        <p>{{ analisis.registro_seismico.fin_ventana_ns }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Pico ventana (ns)</label>
+        <p>{{ analisis.registro_seismico.pico_ventana_ns }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Número de muestras</label>
+        <p>{{ analisis.registro_seismico.npts }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Frecuencia de muestreo (Hz)</label>
+        <p>{{ analisis.registro_seismico.fs }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Orden de canales</label>
+        <p>{{ analisis.registro_seismico.canales_orden|default:"—" }}</p>
+    </div>
+</div>
+
+{% if tensor_permitido %}
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Forma del tensor</label>
+        <p>{{ tensor_permitido.forma|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Tipo de dato</label>
+        <p>{{ tensor_permitido.dtype|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Canales del tensor</label>
+        <p>{{ tensor_permitido.canales_orden|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">SHA-256 tensor</label>
+        <p>{{ tensor_permitido.sha256_tensor|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">SHA-256 NPY</label>
+        <p>{{ tensor_permitido.sha256_npy|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Archivo NPY</label>
+        <p>{{ tensor_permitido.nombre_archivo|default:"—" }}</p>
+    </div>
+</div>
+{% endif %}
+
+{% if configuracion_modelo %}
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Experimento</label>
+        <p>{{ configuracion_modelo.experimento|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Arquitectura</label>
+        <p>{{ configuracion_modelo.arquitectura|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Preprocesamiento</label>
+        <p>{{ configuracion_modelo.preprocesamiento|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Selección de modelo</label>
+        <p>{{ configuracion_modelo.seleccion_modelo|default:"—" }}</p>
+    </div>
+    <div class="c-field">
+        <label class="c-label">Selección de umbral</label>
+        <p>{{ configuracion_modelo.seleccion_umbral|default:"—" }}</p>
+    </div>
+</div>
+{% endif %}
+
+{% if resultado_json %}
+<div class="c-form">
+    <div class="c-field">
+        <label class="c-label">Resultado JSON</label>
+        {% if resultado_json.score_calibrado is not none %}
+        <p><strong>Score calibrado:</strong> {{ resultado_json.score_calibrado }}</p>
+        {% endif %}
+        {% if resultado_json.advertencia_score is not none %}
+        <p><strong>Advertencia de score:</strong> {{ resultado_json.advertencia_score|yesno:"Sí,No" }}</p>
+        {% endif %}
+        {% if not resultado_json.score_calibrado and not resultado_json.advertencia_score %}
+        <p>Sin resultados adicionales disponibles.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="c-form-actions">
+    <a class="c-btn c-btn-primary c-btn-sm" href="{% url 'analisis:consulta_analisis' %}">Volver a la lista</a>
+</div>
+{% endblock %}

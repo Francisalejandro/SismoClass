@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Crear usuario - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="usuario-crear-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / usuarios</p>
+                <h1 id="usuario-crear-title">Crear usuario</h1>
+                <p class="c-sub">Cree una nueva cuenta de usuario en el sistema.</p>
+            </div>
+            <a href="{% url 'cuentas:gestion_usuarios' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al listado</a>
+        </header>
+
+        {% if errores %}
+        <div class="c-warning">
+            <p>Corrija los siguientes errores antes de continuar:</p>
+            <ul style="margin:8px 0 0 0; padding-left:20px;">
+                {% for campo, mensaje in errores.items %}
+                <li><strong>{{ campo }}:</strong> {{ mensaje }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="c-form">
+            <form method="post" class="c-form-grid" id="form-usuario-crear">
+                {% csrf_token %}
+
+                <div class="c-field">
+                    <label for="id_username">Nombre de usuario <span style="color:var(--danger);">*</span></label>
+                    <input type="text" name="username" id="id_username" class="c-input" value="{{ datos.username }}" autocomplete="username" required>
+                    {% if errores.username %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.username }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_email">Correo electrónico <span style="color:var(--danger);">*</span></label>
+                    <input type="email" name="email" id="id_email" class="c-input" value="{{ datos.email }}" autocomplete="email" required>
+                    {% if errores.email %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.email }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_first_name">Nombre</label>
+                    <input type="text" name="first_name" id="id_first_name" class="c-input" value="{{ datos.first_name }}">
+                </div>
+
+                <div class="c-field">
+                    <label for="id_last_name">Apellidos</label>
+                    <input type="text" name="last_name" id="id_last_name" class="c-input" value="{{ datos.last_name }}">
+                </div>
+
+                <div class="c-field">
+                    <label for="id_password1">Contraseña <span style="color:var(--danger);">*</span></label>
+                    <input type="password" name="password1" id="id_password1" class="c-input" autocomplete="new-password" required>
+                    {% if errores.password1 %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.password1 }}</p>{% endif %}
+                    <p class="c-field-hint">Debe cumplir los requisitos de seguridad del sistema: al menos 8 caracteres, no solo numérica, no demasiado común ni similar a sus datos personales.</p>
+                </div>
+
+                <div class="c-field">
+                    <label for="id_password2">Confirmar contraseña <span style="color:var(--danger);">*</span></label>
+                    <input type="password" name="password2" id="id_password2" class="c-input" autocomplete="new-password" required>
+                    {% if errores.password2 %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.password2 }}</p>{% endif %}
+                </div>
+
+                {% if request.user.is_superuser %}
+                <div class="c-card" style="margin-top:20px;">
+                    <h2>Privilegos (solo superusuario)</h2>
+                    <div class="c-field">
+                        <label for="id_rol">Rol funcional</label>
+                        <select name="rol" id="id_rol" class="c-input">
+                            {% for valor, etiqueta in roles_disponibles %}
+                            <option value="{{ valor }}">{{ etiqueta }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="c-field">
+                        <label for="id_is_staff">Personal de staff</label>
+                        <input type="checkbox" name="is_staff" id="id_is_staff">
+                    </div>
+                    <div class="c-field">
+                        <label for="id_is_superuser">Superusuario</label>
+                        <input type="checkbox" name="is_superuser" id="id_is_superuser">
+                    </div>
+                    <p class="c-field-hint">Estos campos solo pueden ser asignados por un superusuario.</p>
+                </div>
+                {% else %}
+                <div class="c-role-note">
+                    <strong>Restricción de administrador normal:</strong>
+                    Los usuarios creados desde este panel tendrán rol "usuario", sin privilegios de staff ni superusuario.
+                </div>
+                {% endif %}
+
+                <div class="c-field c-field-actions" style="margin-top:20px;">
+                    <button type="submit" class="c-btn c-btn-primary">Crear usuario</button>
+                    <a href="{% url 'cuentas:gestion_usuarios' %}" class="c-btn c-btn-ghost">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Estación {{ estacion.red }} - {{ estacion.codigo }} - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="estacion-detalle-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / estaciones</p>
+                <h1 id="estacion-detalle-title">Estación: {{ estacion.red }} - {{ estacion.codigo }}</h1>
+                <p class="c-sub">Consulta individual de los datos de la estación.</p>
+            </div>
+            <div class="c-head-actions">
+                <a href="{% url 'cuentas:gestion_estaciones' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al listado</a>
+                <a href="{% url 'cuentas:gestion_estacion_editar' pk=estacion.pk %}" class="c-btn c-btn-ghost c-btn-sm">Editar</a>
+                {% if request.user.es_administrador %}
+                <form action="{% url 'cuentas:gestion_estacion_activar_desactivar' pk=estacion.pk %}" method="post" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea {% if estacion.activa %}desactivar{% else %}activar{% endif %} esta estación?');">
+                    {% csrf_token %}
+                    <button type="submit" class="c-btn c-btn-ghost c-btn-sm">{% if estacion.activa %}Desactivar{% else %}Activar{% endif %}</button>
+                </form>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="c-form">
+            <div class="c-card">
+                <h2>Identificación</h2>
+                <div class="c-field">
+                    <label class="c-label">Red</label>
+                    <p><strong>{{ estacion.red }}</strong></p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Código</label>
+                    <p><strong>{{ estacion.codigo }}</strong></p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Nombre</label>
+                    <p>{{ estacion.nombre|default:"—" }}</p>
+                </div>
+            </div>
+
+            <div class="c-card">
+                <h2>Coordenadas</h2>
+                <div class="c-field">
+                    <label class="c-label">Latitud</label>
+                    <p>{{ estacion.latitud|default:"—" }}°</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Longitud</label>
+                    <p>{{ estacion.longitud|default:"—" }}°</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Elevación</label>
+                    <p>{{ estacion.elevacion|default:"—" }} msnm</p>
+                </div>
+            </div>
+
+            <div class="c-card">
+                <h2>Estado y fechas</h2>
+                <div class="c-field">
+                    <label class="c-label">Estado</label>
+                    <p>
+                        <span class="c-state {% if estacion.activa %}ok{% else %}fail{% endif %}">
+                            {% if estacion.activa %}Activa{% else %}Inactiva{% endif %}
+                        </span>
+                    </p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Fecha de alta</label>
+                    <p>{{ estacion.fecha_alta|date:"d/m/Y H:i" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Última actualización</label>
+                    <p>{{ estacion.fecha_actualizacion|date:"d/m/Y H:i" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="c-form-actions" style="margin-top:20px;">
+            <a href="{% url 'cuentas:gestion_estaciones' %}" class="c-btn c-btn-primary c-btn-sm">Volver al listado</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

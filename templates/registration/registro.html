@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Registro - SismoClass{% endblock %}
+
+{% block content %}
+<a class="skip" href="#contenido">Saltar al contenido</a>
+    
+<div class="c-auth">
+    <header class="c-auth-top">
+        <a class="c-brand" href="#">
+            <span class="c-brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M2 15h5l2.4-8 4 16 3.2-12 1.9 4H26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="c-brand-copy"><strong>SismoClass</strong><small>Red sísmica de Cuba</small></span>
+        </a>
+        <div class="c-auth-meta">
+        </div>
+    </header>
+    
+    <div class="c-auth-grid">
+        <section class="c-auth-card" aria-labelledby="registro-title">
+            <p class="c-eyebrow">Crear cuenta</p>
+            <h2 id="registro-title">Registro de usuario</h2>
+            <p class="c-auth-intro">Regístrese para acceder al sistema de consulta de estaciones sísmicas y clasificación de señales.</p>
+            <div class="c-demo-note"><strong>Registro:</strong> cree su cuenta de usuario de SismoClass. Los nuevos usuarios se crean con el rol ordinario de usuario.</div>
+            <form class="c-form" id="registro-form" novalidate method="post">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                <div class="c-field">
+                    <label for="id_username">Nombre de usuario</label>
+                    {{ form.username }}
+                    {{ form.username.errors }}
+                </div>
+                <div class="c-field">
+                    <label for="id_email">Correo electrónico</label>
+                    {{ form.email }}
+                    {{ form.email.errors }}
+                </div>
+                <div class="c-field">
+                    <label for="id_password1">Contraseña</label>
+                    {{ form.password1 }}
+                    {{ form.password1.errors }}
+                </div>
+                <div class="c-field">
+                    <label for="id_password2">Confirmar contraseña</label>
+                    {{ form.password2 }}
+                    {{ form.password2.errors }}
+                </div>
+                <button class="c-btn c-btn-primary c-btn-block" type="submit">Crear cuenta</button>
+            </form>
+            <div class="c-auth-alt">
+                <span>¿Ya tiene cuenta? <a href="{% url 'cuentas:login' %}">Iniciar sesión</a></span>
+            </div>
+        </section>
+        
+        <aside class="c-auth-visual" aria-label="Presentación de SismoClass">
+            <h1>El territorio primero: <em>la red sísmica de Cuba</em> en una sola vista.</h1>
+            <p>SismoClass organiza la consulta de estaciones, la clasificación de señales con CNN y la trazabilidad de cada resultado. No predice terremotos ni emite alertas tempranas.</p>
+            <figure class="c-map-frame">
+                <svg viewBox="0 0 1000 440" role="img" aria-label="Silueta ilustrativa de Cuba con siete estaciones de ejemplo">
+                    <defs>
+                        <pattern id="c-sea" width="26" height="26" patternUnits="userSpaceOnUse">
+                            <path d="M13 6c3 3 3 9 0 14-3-5-3-11 0-14z" fill="none" stroke="#8fb6b1" stroke-width="1" opacity=".5"/>
+                        </pattern>
+                        <pattern id="c-hatch" width="12" height="12" patternUnits="userSpaceOnUse">
+                            <path d="M0 12L12 0" stroke="#96a67c" stroke-width="1" opacity=".45"/>
+                        </pattern>
+                    </defs>
+                    <rect width="1000" height="440" fill="#a8c6c2"/>
+                    <rect width="1000" height="440" fill="url(#c-sea)"/>
+                    <path d="M120 195 C140 175 175 170 205 162 C235 152 260 148 285 150 C310 152 325 170 350 176 C380 183 405 180 430 170 C460 158 490 150 550 150 C570 165 600 168 C635 172 660 165 695 170 C730 175 755 195 790 205 C825 215 855 200 885 190 C905 184 920 200 928 222 C915 250 890 265 855 270 C820 275 795 268 760 280 C725 292 700 295 670 280 C645 267 620 255 590 260 C560 265 540 278 505 280 C475 282 455 270 430 265 C400 260 380 272 350 260 C320 248 295 240 270 242 C240 245 215 252 190 248 C165 244 145 238 128 225 C118 216 115 205 120 195 Z" fill="#b7c49a" stroke="#6b7f52" stroke-width="3"/>
+                    <path d="M120 195 C140 175 175 170 205 162 C235 152 260 148 285 150 C310 152 325 170 350 176 C380 183 405 180 430 170 C460 158 490 150 550 150 C550 150 570 165 600 168 C635 172 660 165 695 170 C730 175 755 195 790 205 C825 215 855 200 885 190 C905 184 920 200 928 222 C915 250 890 265 855 270 C820 275 795 268 760 280 C725 292 700 295 670 280 C645 267 620 255 590 260 C560 265 540 278 505 280 C475 282 455 270 430 265 C400 260 380 272 350 260 C320 248 295 240 270 242 C240 245 215 252 190 248 C165 244 145 238 128 225 C118 216 115 205 120 195 Z" fill="url(#c-hatch)"/>
+                    <ellipse cx="275" cy="318" rx="38" ry="17" fill="#b7c49a" stroke="#6b7f52" stroke-width="2.5"/>
+                    <circle cx="470" cy="132" r="8" fill="#b7c49a" stroke="#6b7f52" stroke-width="2"/>
+                    <circle cx="535" cy="130" r="6" fill="#b7c49a" stroke="#6b7f52" stroke-width="2"/>
+                    <circle cx="605" cy="142" r="7" fill="#b7c49a" stroke="#6b7f52" stroke-width="2"/>
+                    <circle cx="820" cy="170" r="6" fill="#b7c49a" stroke="#6b7f52" stroke-width="2"/>
+                    <circle cx="765" cy="260" r="13" fill="#fff" stroke="#9c4a1e" stroke-width="3.5"/><circle cx="765" cy="260" r="4.5" fill="#c4622d"/>
+                    <circle cx="680" cy="230" r="13" fill="#fff" stroke="#9c4a1e" stroke-width="3.5"/><circle cx="680" cy="230" r="4.5" fill="#c4622d"/>
+                    <circle cx="560" cy="195" r="13" fill="#fff" stroke="#9c4a1e" stroke-width="3.5"/><circle cx="560" cy="195" r="4.5" fill="#c4622d"/>
+                    <circle cx="360" cy="225" r="13" fill="#fff" stroke="#9c4a1e" stroke-width="3.5"/><circle cx="360" cy="225" r="4.5" fill="#c4622d"/>
+                    <circle cx="150" cy="190" r="13" fill="#fff" stroke="#9c4a1e" stroke-width="3.5"/><circle cx="150" cy="190" r="4.5" fill="#c4622d"/>
+                    <circle cx="245" cy="165" r="13" fill="#fff" stroke="#9c4a1e" stroke-width="3.5"/><circle cx="245" cy="165" r="4.5" fill="#c4622d"/>
+                    <circle cx="860" cy="200" r="13" fill="#fff" stroke="#9c4a1e" stroke-width="3.5"/><circle cx="860" cy="200" r="4.5" fill="#c4622d"/>
+                    <text x="36" y="44" font-family="Consolas, monospace" font-size="17" fill="#5c6155" letter-spacing="2">21°–24° N · 74°–85° O</text><text x="36" y="414" font-family="Consolas, monospace" font-size="14" fill="#75796b" letter-spacing="1.5">SILUETA ILUSTRATIVA · ESTACIONES DE EJEMPLO</text>
+                </svg>
+                <figcaption class="c-map-frame-cap">
+                    <strong>Red ilustrativa · 7 estaciones de ejemplo</strong>
+                    <span>Mapa local · coordenadas ilustrativas</span>
+                </figcaption>
+            </figure>
+            <div class="c-auth-facts">
+                <div><span>Clases</span><strong>SISMO / RUIDO</strong></div>
+                <div><span>Modelo</span><strong>CNN_V1</strong></div>
+                <div><span>Umbral</span><strong>0.2928</strong></div>
+            </div>
+        </aside>
+    </div>
+    
+    </div>
+</div>
+{% endblock %}

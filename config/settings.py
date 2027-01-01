@@ -39,6 +39,37 @@ if not SECRET_KEY:
 DEBUG = _env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# ---------------------------------------------------------------------------
+# Endurecimiento de seguridad HTTP para producción (H-04)
+# Todas estas opciones se controlan mediante variables de entorno. Los
+# valores predeterminados son seguros para desarrollo local; activarlas en
+# producción requiere establecer la variable de entorno correspondiente.
+# ---------------------------------------------------------------------------
+
+# Cookies de sesión y CSRF solo sobre HTTPS.
+SESSION_COOKIE_SECURE = _env_bool("DJANGO_SESSION_COOKIE_SECURE", False)
+CSRF_COOKIE_SECURE = _env_bool("DJANGO_CSRF_COOKIE_SECURE", False)
+
+# CSRF_COOKIE_HTTPONLY: si es True, JavaScript no puede leer la cookie CSRF.
+# El frontend de SismoClass obtiene el token del input oculto del formulario
+# ({% csrf_token %}), no de document.cookie, por lo que activarlo no rompe
+# las peticiones AJAX.
+CSRF_COOKIE_HTTPONLY = _env_bool("DJANGO_CSRF_COOKIE_HTTPONLY", False)
+
+# Cookies de sesión siempre HTTPOnly (mitiga robo de cookie vía XSS).
+SESSION_COOKIE_HTTPONLY = True
+
+# Redirigir HTTP a HTTPS. Solo activar si el servidor termina HTTPS.
+SECURE_SSL_REDIRECT = _env_bool("DJANGO_SECURE_SSL_REDIRECT", False)
+
+# HSTS. Solo activar en producción con HTTPS confirmado.
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", False)
+SECURE_HSTS_PRELOAD = _env_bool("DJANGO_SECURE_HSTS_PRELOAD", False)
+
+# SECURE_PROXY_SSL_HEADER no se configura por defecto. Solo establecerlo
+# cuando exista un proxy inverso confirmado que envíe X-Forwarded-Proto.
+
 
 # Application definition
 
@@ -64,6 +95,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.cuentas.middleware.TimezoneMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -127,6 +159,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 AUTH_USER_MODEL = "cuentas.Usuario"
+
+
+# URLs de autenticación
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/accounts/panel/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 
 # Internationalization

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Modelo {{ modelo.nombre }} - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="modelo-detalle-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / modelos de IA</p>
+                <h1 id="modelo-detalle-title">Modelo: {{ modelo.nombre }}</h1>
+                <p class="c-sub">Consulta individual de los metadatos técnicos del modelo.</p>
+            </div>
+            <div class="c-head-actions">
+                <a href="{% url 'cuentas:gestion_modelos' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al listado</a>
+                {% if request.user.es_administrador %}
+                <form action="{% url 'cuentas:gestion_modelo_activar_desactivar' pk=modelo.pk %}" method="post" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea {% if modelo.activo %}desactivar{% else %}activar{% endif %} este modelo?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="is_active" value="{% if modelo.activo %}off{% else %}on{% endif %}">
+                    <button type="submit" class="c-btn c-btn-ghost c-btn-sm">{% if modelo.activo %}Desactivar{% else %}Activar{% endif %}</button>
+                </form>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="c-form">
+            <div class="c-card">
+                <h2>Identificación del modelo</h2>
+                <div class="c-field">
+                    <label class="c-label">Nombre</label>
+                    <p><strong>{{ modelo.nombre }}</strong></p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Versión</label>
+                    <p>{{ modelo.version }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Estado</label>
+                    <p>
+                        <span class="c-state {% if modelo.activo %}ok{% else %}fail{% endif %}">
+                            {% if modelo.activo %}Activo{% else %}Inactivo{% endif %}
+                        </span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="c-card">
+                <h2>Metadatos técnicos</h2>
+                <div class="c-field">
+                    <label class="c-label">Umbral de clasificación</label>
+                    <p>{{ modelo.umbral|default:"—" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Forma de entrada</label>
+                    <p>{{ modelo.input_shape|default:"—" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">SHA-256 de los pesos</label>
+                    <p>{{ modelo.pesos_hash|default:"—" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Ruta de los pesos</label>
+                    <p>{{ modelo.pesos_ruta|default:"—" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Configuración</label>
+                    <p>{{ modelo.configuracion|default:"—" }}</p>
+                </div>
+            </div>
+
+            <div class="c-card">
+                <h2>Fechas</h2>
+                <div class="c-field">
+                    <label class="c-label">Fecha de creación</label>
+                    <p>{{ modelo.creado_en|date:"d/m/Y H:i" }}</p>
+                </div>
+                <div class="c-field">
+                    <label class="c-label">Última actualización</label>
+                    <p>{{ modelo.actualizado_en|date:"d/m/Y H:i" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="c-form-actions" style="margin-top:20px;">
+            <a href="{% url 'cuentas:gestion_modelos' %}" class="c-btn c-btn-primary c-btn-sm">Volver al listado</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

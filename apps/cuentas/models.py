@@ -72,8 +72,8 @@ class Usuario(AbstractUser):
 # Historial de operaciones — Bloque 3.6
 # ---------------------------------------------------------------------------
 
-# Campos inmutables tras la creación (incluye usuario: solo SET_NULL referencial
-# puede modificarlo; cualquier modificación ordinaria se rechaza).
+# Campos inmutables tras la creación (incluye usuario: PROTECT impide
+# nulificación por Collector; cualquier modificación ordinaria se rechaza).
 CAMPOS_HISTORIALOPERACION_INMUTABLES = frozenset(
     {
         "content_type",
@@ -107,10 +107,9 @@ class HistorialOperacionQuerySet(QuerySet):
     def update(self, **kwargs):
         """Rechaza update() sobre cualquier campo inmutable (incluye usuario).
 
-        La cascada referencial SET_NULL del Collector de Django usa el
-        _base_manager (QuerySet base, no esta subclase), por lo que no
-        atraviesa esta proteccion y puede establecer usuario=None al borrar
-        un usuario. Las modificaciones ordinarias por ORM quedan bloqueadas.
+        La FK usuario usa on_delete=PROTECT, lo que impide que el Collector
+        de Django pueda nulificar usuario_id al borrar un usuario.
+        Las modificaciones ordinarias por ORM quedan bloqueadas.
         """
         campos_inmutables = set(kwargs.keys()) & CAMPOS_HISTORIALOPERACION_INMUTABLES
         if campos_inmutables:
@@ -193,7 +192,7 @@ class HistorialOperacion(models.Model):
         verbose_name="usuario",
         null=True,
         blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         help_text="Usuario que ejecuto la operacion (opcional).",
     )
     accion = models.CharField(
@@ -251,10 +250,8 @@ class HistorialOperacion(models.Model):
     def save(self, *args, **kwargs):
         """Guarda rechazando cualquier cambio en campos inmutables.
 
-        usuario NO es modificable ordinariamente. La cascada SET_NULL
-        referencial al borrar un usuario no atraviesa este metodo (el
-        Collector usa _base_manager y QuerySet.base.update), por lo que no
-        queda bloqueada.
+        usuario NO es modificable ordinariamente. La FK usa on_delete=PROTECT,
+        lo que impide la nulificación por Collector al borrar un usuario.
         """
         if not self._state.adding:
             try:

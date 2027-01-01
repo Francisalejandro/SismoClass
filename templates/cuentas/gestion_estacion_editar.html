@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Editar estación {{ estacion.red }} - {{ estacion.codigo }} - Administración SismoClass{% endblock %}
+
+{% block content %}
+<div class="c-panel">
+    <section class="c-auth-card c-panel-card" aria-labelledby="estacion-editar-title">
+        <header class="c-pagehead">
+            <div>
+                <p class="c-crumb">Administración / estaciones</p>
+                <h1 id="estacion-editar-title">Editar estación</h1>
+                <p class="c-sub">Modifique los datos permitidos de la estación <strong>{{ estacion.red }} - {{ estacion.codigo }}</strong>.</p>
+            </div>
+            <div class="c-head-actions">
+                <a href="{% url 'cuentas:gestion_estacion_detalle' pk=estacion.pk %}" class="c-btn c-btn-ghost c-btn-sm">Ver detalle</a>
+                <a href="{% url 'cuentas:gestion_estaciones' %}" class="c-btn c-btn-ghost c-btn-sm">Volver al listado</a>
+            </div>
+        </header>
+
+        {% if errores %}
+        <div class="c-warning">
+            <p>Corrija los siguientes errores antes de continuar:</p>
+            <ul style="margin:8px 0 0 0; padding-left:20px;">
+                {% for campo, mensaje in errores.items %}
+                <li><strong>{{ campo }}:</strong> {{ mensaje }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="c-form">
+            <form method="post" class="c-form-grid" id="form-estacion-editar">
+                {% csrf_token %}
+
+                <div class="c-field">
+                    <label class="c-label">Red (inmutable)</label>
+                    <p><strong>{{ estacion.red }}</strong></p>
+                    <p class="c-field-hint">El código de red no puede modificarse después del registro.</p>
+                </div>
+
+                <div class="c-field">
+                    <label class="c-label">Código (inmutable)</label>
+                    <p><strong>{{ estacion.codigo }}</strong></p>
+                    <p class="c-field-hint">El código de estación no puede modificarse después del registro.</p>
+                </div>
+
+                <div class="c-field">
+                    <label for="id_nombre">Nombre</label>
+                    <input type="text" name="nombre" id="id_nombre" class="c-input"
+                           value="{{ datos.nombre|default:estacion.nombre }}" placeholder="Nombre descriptivo" maxlength="200">
+                </div>
+
+                <div class="c-field">
+                    <label for="id_latitud">Latitud</label>
+                    <input type="number" name="latitud" id="id_latitud" class="c-input"
+                           value="{{ datos.latitud|default:estacion.latitud }}" step="any" min="-90" max="90"
+                           placeholder="Grados decimales">
+                    <p class="c-field-hint">Entre -90 y 90. Debe informarse junto con la longitud.</p>
+                    {% if errores.latitud %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.latitud }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_longitud">Longitud</label>
+                    <input type="number" name="longitud" id="id_longitud" class="c-input"
+                           value="{{ datos.longitud|default:estacion.longitud }}" step="any" min="-180" max="180"
+                           placeholder="Grados decimales">
+                    <p class="c-field-hint">Entre -180 y 180. Debe informarse junto con la latitud.</p>
+                    {% if errores.longitud %}<p style="color:var(--danger); font-size:12px; margin-top:4px;">{{ errores.longitud }}</p>{% endif %}
+                </div>
+
+                <div class="c-field">
+                    <label for="id_elevacion">Elevación</label>
+                    <input type="number" name="elevacion" id="id_elevacion" class="c-input"
+                           value="{{ datos.elevacion|default:estacion.elevacion }}" step="0.01"
+                           placeholder="Metros sobre el nivel del mar">
+                </div>
+
+                <div class="c-field c-field-actions" style="margin-top:20px;">
+                    <button type="submit" class="c-btn c-btn-primary">Guardar cambios</button>
+                    <a href="{% url 'cuentas:gestion_estacion_detalle' pk=estacion.pk %}" class="c-btn c-btn-ghost">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
