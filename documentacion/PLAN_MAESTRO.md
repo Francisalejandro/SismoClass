@@ -176,8 +176,8 @@ La Fase 1 está completada técnicamente con las siguientes limitaciones, que de
 - **Precisión de la media temporal:** no se pudo determinar con evidencia documental la precisión numérica (float32 vs float64) utilizada históricamente para calcular la media temporal por segmento y canal durante el entrenamiento.
 - **Paridad entre sistemas:** no se garantiza paridad bit-a-bit entre sistemas operativos, hardware y versiones diferentes de bibliotecas (TensorFlow, Keras, NumPy).
 - **Equivalencia funcional:** la coincidencia de métricas y matrices de confusión con el informe de CNN V1 (`INFORME_FINAL_CNN_V1.md`) se obtuvo sobre el conjunto de prueba reconstruido (`split_alternativo`) y debe interpretarse como evidencia de equivalencia funcional en ese conjunto, nunca como demostración de identidad de todas las predicciones históricas.
-- **`CONTRATO_ENTRADA.md`:** continúa siendo un borrador no aprobado (v0.2) y no debe utilizarse como base de implementación hasta aprobación expresa del propietario.
-- **Bloqueos restantes:** la autorización para crear usuarios en producción, la aprobación de `CONTRATO_ENTRADA.md` y la verificación de dependencias `obspy`/`pytest-django` siguen pendientes.
+- **`CONTRATO_ENTRADA.md`:** aprobado (v1.0, 2027-01-01) como contrato técnico de la interfaz Adquisición → Inferencia; puede utilizarse como base de implementación.
+- **Bloqueos restantes:** la autorización para crear usuarios en producción y la verificación de dependencias `obspy`/`pytest-django` siguen pendientes.
 
 ---
 
